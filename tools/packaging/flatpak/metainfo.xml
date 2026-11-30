@@ -68,8 +68,8 @@
         <ul>
           <li>Added plugin system support.</li>
           <li xml:lang="zh-CN">新增插件系统支持。</li>
-          <li>Added Discord Rich Presence status display.</li>
-          <li xml:lang="zh-CN">新增 Discord 状态显示。</li>
+          <li>Added Discord Rich Presence status display (Flatpak requires granting access to the Discord IPC socket via flatpak override).</li>
+          <li xml:lang="zh-CN">新增 Discord 状态显示（Flatpak 下需通过 flatpak override 授予 Discord IPC 套接字访问权限）。</li>
           <li>Added Layer Shell menu backend.</li>
           <li xml:lang="zh-CN">新增 Layer Shell 菜单后端。</li>
           <li>Added color palette support.</li>

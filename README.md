@@ -70,6 +70,15 @@ _自动维护_
 
 [![Get it on Flathub](https://flathub.org/api/badge?locale=zh-Hans)](https://flathub.org/zh-Hans/apps/io.github.yucling.open-orpheus)
 
+> 如需在 Flatpak 沙箱中启用内置的 Discord 听歌状态插件，请按本机 Discord 安装方式额外授予对应 IPC 套接字路径权限（默认沙箱不会开放该路径）：
+>
+> ```sh
+> # 原生安装的 Discord（默认套接字）
+> flatpak override --user --filesystem=xdg-run/discord-ipc-0 io.github.yucling.open-orpheus
+> # Flatpak 版 Discord
+> flatpak override --user --filesystem=xdg-run/app/com.discordapp.Discord:create io.github.yucling.open-orpheus
+> ```
+
 ### Fedora Linux
 
 _自动维护_

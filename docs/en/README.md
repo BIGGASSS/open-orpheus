@@ -70,6 +70,15 @@ One-click install via Flathub
 
 [![Get it on Flathub](https://flathub.org/api/badge?locale=en)](https://flathub.org/en/apps/io.github.yucling.open-orpheus)
 
+> The default Flatpak sandbox does not expose Discord's IPC socket. If you enable the opt-in Discord Rich Presence plugin, grant access to the matching runtime path for your Discord installation:
+>
+> ```sh
+> # Native Discord (default socket)
+> flatpak override --user --filesystem=xdg-run/discord-ipc-0 io.github.yucling.open-orpheus
+> # Flatpak Discord
+> flatpak override --user --filesystem=xdg-run/app/com.discordapp.Discord:create io.github.yucling.open-orpheus
+> ```
+
 ### Fedora Linux
 
 _Automated Publish_
