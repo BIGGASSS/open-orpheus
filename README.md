@@ -6,7 +6,7 @@
 ![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/YUCLing/open-orpheus/total)
 ![GitHub Repo stars](https://img.shields.io/github/stars/YUCLing/open-orpheus)
 
-[English Version](docs/README_en.md)
+[English Version](docs/en/README.md)
 
 一个对网易云音乐 Orpheus 浏览器宿主的开源实现。
 
@@ -70,6 +70,15 @@ _自动维护_
 
 [![Get it on Flathub](https://flathub.org/api/badge?locale=zh-Hans)](https://flathub.org/zh-Hans/apps/io.github.yucling.open-orpheus)
 
+> 如需在 Flatpak 沙箱中启用内置的 Discord 听歌状态插件，请按本机 Discord 安装方式额外授予对应 IPC 套接字路径权限（默认沙箱不会开放该路径）：
+>
+> ```sh
+> # 原生安装的 Discord（默认套接字）
+> flatpak override --user --filesystem=xdg-run/discord-ipc-0 io.github.yucling.open-orpheus
+> # Flatpak 版 Discord
+> flatpak override --user --filesystem=xdg-run/app/com.discordapp.Discord:create io.github.yucling.open-orpheus
+> ```
+
 ### Fedora Linux
 
 _自动维护_
@@ -120,9 +129,10 @@ Open Orpheus 在首次启动时如果检测到资源缺失，会自动从网易�
 
 ## 使用文档
 
-- [Wayland 窗口规则配置文档](./docs/WM_RULES.md)
-- [D-Bus 服务文档](./docs/DBUS_SERVICES.md)
-- [日志配置文档](./docs/LOGGING.md)
+- [Wayland 窗口规则配置文档](./docs/zh/WM_RULES.md)
+- [D-Bus 服务文档](./docs/zh/DBUS_SERVICES.md)
+- [日志配置文档（英文）](./docs/en/LOGGING.md)
+- [插件开发文档](./docs/zh/PLUGIN_DEVELOPMENT.md)
 
 ## 免责声明
 

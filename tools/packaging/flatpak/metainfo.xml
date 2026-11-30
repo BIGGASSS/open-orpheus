@@ -1,0 +1,656 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.yucling.open-orpheus</id>
+
+  <name>Open Orpheus</name>
+  <summary>Netease Cloud Music for Linux</summary>
+  <summary xml:lang="zh-CN">Linux 版网易云音乐客户端</summary>
+  <developer_name>YUCLing</developer_name>
+  <developer id="io.github.yucling">
+    <name translate="no">YUCLing</name>
+  </developer>
+  <url type="homepage">https://github.com/YUCLing/open-orpheus</url>
+  <url type="vcs-browser">https://github.com/YUCLing/open-orpheus</url>
+  <url type="bugtracker">https://github.com/YUCLing/open-orpheus/issues</url>
+  <url type="contact">https://github.com/YUCLing/open-orpheus/discussions</url>
+  <url type="contribute">https://github.com/YUCLing/open-orpheus/blob/main/CONTRIBUTING.md</url>
+
+  <metadata_license>CC-BY-4.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+    <control>tablet</control>
+  </supports>
+
+  <description>
+    <p>**This app is only available in Chinese.**</p>
+    <p>
+      Open Orpheus is an open-source implementation of Netease Cloud Music browser host, it allows the user to run Netease Cloud Music official client's web resources on Linux, with the best compatibility provided by this host.
+    </p>
+    <p xml:lang="zh-CN">**本应用当前仅提供中文界面。**</p>
+    <p xml:lang="zh-CN">
+      Open Orpheus 是网易云音乐浏览器宿主的开源实现，让用户可以在 Linux 上运行网易云音乐官方客户端的网页资源，并提供尽可能好的兼容性。
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github.yucling.open-orpheus.desktop</launchable>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#5A9EF5</color>
+    <color type="primary" scheme_preference="dark">#2B4A73</color>
+  </branding>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Main interface</caption>
+      <caption xml:lang="zh-CN">主界面</caption>
+      <image>https://raw.githubusercontent.com/YUCLing/open-orpheus/2a27d45ac5ff430efc690e0a505a897f11f660a6/assets/screenshots/1.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Player view</caption>
+      <caption xml:lang="zh-CN">播放器界面</caption>
+      <image>https://raw.githubusercontent.com/YUCLing/open-orpheus/2a27d45ac5ff430efc690e0a505a897f11f660a6/assets/screenshots/2.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Settings and customization</caption>
+      <caption xml:lang="zh-CN">设置与个性化</caption>
+      <image>https://raw.githubusercontent.com/YUCLing/open-orpheus/2a27d45ac5ff430efc690e0a505a897f11f660a6/assets/screenshots/3.png</image>
+    </screenshot>
+  </screenshots>
+
+  <releases>
+    <release version="0.21.0" date="2026-11-30">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.21.0</url>
+      <description>
+        <ul>
+          <li>Added plugin system support.</li>
+          <li xml:lang="zh-CN">新增插件系统支持。</li>
+          <li>Added Discord Rich Presence status display (Flatpak requires granting access to the Discord IPC socket via flatpak override).</li>
+          <li xml:lang="zh-CN">新增 Discord 状态显示（Flatpak 下需通过 flatpak override 授予 Discord IPC 套接字访问权限）。</li>
+          <li>Added Layer Shell menu backend.</li>
+          <li xml:lang="zh-CN">新增 Layer Shell 菜单后端。</li>
+          <li>Added color palette support.</li>
+          <li xml:lang="zh-CN">支持调色盘。</li>
+          <li>Fixed unsafe URL checking.</li>
+          <li xml:lang="zh-CN">修复不安全 URL 检查。</li>
+          <li>Improved the touchscreen experience for desktop lyrics.</li>
+          <li xml:lang="zh-CN">优化桌面歌词触屏体验。</li>
+          <li>Switched to a Windows User-Agent.</li>
+          <li xml:lang="zh-CN">改用 Windows User-Agent。</li>
+          <li>Updated dependencies and Electron.</li>
+          <li xml:lang="zh-CN">更新依赖和 Electron。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.20.0" date="2026-11-06">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.20.0</url>
+      <description>
+        <ul>
+          <li>Added a D-Bus service for lyrics.</li>
+          <li xml:lang="zh-CN">新增歌词 D-Bus 服务。</li>
+          <li>Improved the logging system.</li>
+          <li xml:lang="zh-CN">改进日志系统。</li>
+          <li>Added MPRIS shuffle and repeat mode controls.</li>
+          <li xml:lang="zh-CN">新增 MPRIS 随机播放和重复模式控制。</li>
+          <li>Blocked NetEase Cloud Music update checks.</li>
+          <li xml:lang="zh-CN">拦截网易云音乐更新检查。</li>
+          <li>Added desktop pet support.</li>
+          <li xml:lang="zh-CN">新增桌宠支持。</li>
+          <li>Added multi-monitor support for the music review desktop.</li>
+          <li xml:lang="zh-CN">新增乐评桌面多显示器支持。</li>
+          <li>Fixed a hang caused by storage initialization errors.</li>
+          <li xml:lang="zh-CN">修复存储初始化出错导致的卡死。</li>
+          <li>Fixed the inability to disable sleep prevention during playback.</li>
+          <li xml:lang="zh-CN">修复播放音乐时无法禁用阻止睡眠。</li>
+          <li>Fixed cross-device (disk) migration failures.</li>
+          <li xml:lang="zh-CN">修复跨设备（磁盘）迁移失败。</li>
+          <li>Fixed infinite error popups in some cases.</li>
+          <li xml:lang="zh-CN">修复部分情况下错误提示无限弹窗。</li>
+          <li>Fixed a timing issue when closing tasks.</li>
+          <li xml:lang="zh-CN">修复关闭任务中的时序问题。</li>
+          <li>Fixed context menus triggering during touch drag.</li>
+          <li xml:lang="zh-CN">修复触屏拖动时触发上下文菜单。</li>
+          <li>Fixed main window size calculation.</li>
+          <li xml:lang="zh-CN">修复主窗口大小计算。</li>
+          <li>Fixed reuse after destruction.</li>
+          <li xml:lang="zh-CN">修复销毁后复用。</li>
+          <li>Optimized Wayland menus and refactored Wayland surface/menu internals.</li>
+          <li xml:lang="zh-CN">优化 Wayland 菜单并重构 Wayland surface 与菜单内部实现。</li>
+          <li>Added useful debug-menu features for regular users and ignored log worker errors on exit.</li>
+          <li xml:lang="zh-CN">调试菜单新增对普通用户有用的功能，并在退出时忽略日志 worker 错误。</li>
+          <li>Updated dependencies and Electron.</li>
+          <li xml:lang="zh-CN">更新依赖和 Electron。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.19.2" date="2026-10-05">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.19.2</url>
+      <description>
+        <ul>
+          <li>Fixed menus drifting to the wrong position under Wayland.</li>
+          <li xml:lang="zh-CN">修复 Wayland 下菜单乱飘的问题。</li>
+          <li>Removed module source code from the packaged application.</li>
+          <li xml:lang="zh-CN">将模块源码从打包程序中移除。</li>
+          <li>Switched to custom ICU data.</li>
+          <li xml:lang="zh-CN">改用自定义 ICU 数据。</li>
+          <li>Restored support for AppImage builds.</li>
+          <li xml:lang="zh-CN">重新支持 AppImage 构建。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.19.1" date="2026-10-02">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.19.1</url>
+      <description>
+        <ul>
+          <li>Corrected the commit hash of the resource pack.</li>
+          <li xml:lang="zh-CN">更正资源包的 Commit Hash。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.19.0" date="2026-10-02">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.19.0</url>
+      <description>
+        <ul>
+          <li>Added support for the xeapi algorithm.</li>
+          <li xml:lang="zh-CN">新增 xeapi 算法支持。</li>
+          <li>Added support for scheduled automatic shutdown.</li>
+          <li xml:lang="zh-CN">新增定时自动关机支持。</li>
+          <li>Added support for the emotion mode player.</li>
+          <li xml:lang="zh-CN">新增情绪模式播放器支持。</li>
+          <li>Fixed missing log output when stdout is redirected.</li>
+          <li xml:lang="zh-CN">修复输出被重定向时无日志输出的问题。</li>
+          <li>Refactored lifecycle management.</li>
+          <li xml:lang="zh-CN">重构生命周期管理。</li>
+          <li>Updated dependencies and Electron.</li>
+          <li xml:lang="zh-CN">更新依赖和 Electron。</li>
+          <li>Added update information to the About window.</li>
+          <li xml:lang="zh-CN">在关于窗口添加更新信息。</li>
+          <li>Added scroll anchor offset in the management interface.</li>
+          <li xml:lang="zh-CN">在管理界面添加滚动锚点偏移。</li>
+          <li>Updated the resource pack to 3.1.41.</li>
+          <li xml:lang="zh-CN">更新资源包到 3.1.41。</li>
+          <li>Playback no longer pauses when switching output devices.</li>
+          <li xml:lang="zh-CN">更换输出设备时不再暂停播放。</li>
+          <li>Reduced the description width on the package download screen.</li>
+          <li xml:lang="zh-CN">减小包下载界面的描述宽度。</li>
+          <li>Added icons for Windows and macOS.</li>
+          <li xml:lang="zh-CN">为 Windows 和 macOS 添加图标。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.18.0" date="2026-09-28">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.18.0</url>
+      <description>
+        <ul>
+          <li>Added support for opening local music files via file association.</li>
+          <li xml:lang="zh-CN">支持作为本地音乐文件打开方式。</li>
+          <li>Added desktop support for music reviews.</li>
+          <li xml:lang="zh-CN">新增乐评桌面支持。</li>
+          <li>Fixed an issue where the log directory did not exist.</li>
+          <li xml:lang="zh-CN">修复日志目录不存在的问题。</li>
+          <li>Fixed MPRIS volume setting return value being out of sync.</li>
+          <li xml:lang="zh-CN">修复 MPRIS 设置音量返回值不同步的问题。</li>
+          <li>Fixed a crash when loading certain fonts.</li>
+          <li xml:lang="zh-CN">修复加载部分字体时崩溃的问题。</li>
+          <li>Updated the Flatpak runtime.</li>
+          <li xml:lang="zh-CN">更新 Flatpak 运行时。</li>
+          <li>Removed CJS support.</li>
+          <li xml:lang="zh-CN">移除 CJS 支持。</li>
+          <li>Refactored window management.</li>
+          <li xml:lang="zh-CN">重构窗口管理。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.17.1" date="2026-09-14">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.17.1</url>
+      <description>
+        <ul>
+          <li>Fixed play/pause from system media integration being incorrectly handled as a state toggle.</li>
+          <li xml:lang="zh-CN">修复系统媒体集成的播放/暂停被误当作状态切换处理的问题。</li>
+          <li>Lowered the required glibc version.</li>
+          <li xml:lang="zh-CN">降低所需的 glibc 版本。</li>
+          <li>Improved the drag experience.</li>
+          <li xml:lang="zh-CN">改进拖动体验。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.17.0" date="2026-09-10">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.17.0</url>
+      <description>
+        <ul>
+          <li>Added AVS3-P3 decoding support.</li>
+          <li xml:lang="zh-CN">新增 AVS3-P3 解码支持。</li>
+          <li>Added scheduled shutdown support.</li>
+          <li xml:lang="zh-CN">新增定时关闭支持。</li>
+          <li>Added Pino logging.</li>
+          <li xml:lang="zh-CN">添加 Pino 日志。</li>
+          <li>Desktop lyrics offset can now be adjusted with the mouse wheel.</li>
+          <li xml:lang="zh-CN">桌面歌词支持使用鼠标滚轮调整歌词偏移。</li>
+          <li>Added complete system media integration.</li>
+          <li xml:lang="zh-CN">新增完整的系统媒体集成。</li>
+          <li>Added a notification when resource packs are updated.</li>
+          <li xml:lang="zh-CN">资源包更新时新增提醒。</li>
+          <li>Windows are now created on demand.</li>
+          <li xml:lang="zh-CN">窗口改为按需创建。</li>
+          <li>Fixed proxy settings not being fully applied.</li>
+          <li xml:lang="zh-CN">修复代理设置未完全应用的问题。</li>
+          <li>Fixed auto-update settings not being saved.</li>
+          <li xml:lang="zh-CN">修复自动更新设置不保存的问题。</li>
+          <li>Fixed missing song covers in system integration for local music.</li>
+          <li xml:lang="zh-CN">修复本地音乐的系统集成缺少歌曲封面的问题。</li>
+          <li>Fixed touch screen support.</li>
+          <li xml:lang="zh-CN">修复触屏支持。</li>
+          <li>Improved the desktop lyrics interaction experience.</li>
+          <li xml:lang="zh-CN">改进桌面歌词交互体验。</li>
+          <li>Refactored the Linux man-in-the-middle layer.</li>
+          <li xml:lang="zh-CN">重构 Linux 中间人层。</li>
+          <li>Migrated from CJS to ESM.</li>
+          <li xml:lang="zh-CN">从 CJS 迁移到 ESM。</li>
+          <li>Refactored packaging.</li>
+          <li xml:lang="zh-CN">重构打包。</li>
+          <li>Updated dependencies and Electron.</li>
+          <li xml:lang="zh-CN">更新依赖和 Electron。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.16.2" date="2026-08-05">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.16.2</url>
+      <description>
+        <ul>
+          <li>Fixed desktop lyrics being difficult to resize.</li>
+          <li xml:lang="zh-CN">修复桌面歌词难以调整大小。</li>
+          <li>Fixed lyrics progression speed potentially out of sync with actual playback speed.</li>
+          <li xml:lang="zh-CN">修复歌词推进速度可能与实际播放速度不一致。</li>
+          <li>Simplified font list retrieval.</li>
+          <li xml:lang="zh-CN">简化字体列表获取。</li>
+          <li>Improved filtering to better select fonts with good Simplified Chinese text support.</li>
+          <li xml:lang="zh-CN">更好地过滤出较好支持简体文本的字体。</li>
+          <li>Calculate lyrics progress using relative width.</li>
+          <li xml:lang="zh-CN">使用相对宽度计算歌词进度。</li>
+          <li>Attempt to find more lyrics for local music.</li>
+          <li xml:lang="zh-CN">尝试为本地音乐找到更多歌词。</li>
+          <li>Updated dependencies and Electron.</li>
+          <li xml:lang="zh-CN">更新依赖和 Electron。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.16.1" date="2026-07-30">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.16.1</url>
+      <description>
+        <ul>
+          <li>Minor memory optimization.</li>
+          <li xml:lang="zh-CN">微量内存优化。</li>
+          <li>Changed database from synchronous to asynchronous.</li>
+          <li xml:lang="zh-CN">将数据库从同步改为异步。</li>
+          <li>Code cleanup.</li>
+          <li xml:lang="zh-CN">整理代码。</li>
+          <li>Improved desktop lyrics interaction.</li>
+          <li xml:lang="zh-CN">改进桌面歌词交互。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.16.0" date="2026-07-15">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.16.0</url>
+      <description>
+        <ul>
+          <li>Allow using more fonts as interface fonts.</li>
+          <li xml:lang="zh-CN">允许使用更多字体作为界面字体。</li>
+          <li>Apply global font settings.</li>
+          <li xml:lang="zh-CN">全局字体应用。</li>
+          <li>Fix downloaded music not updating after external deletion.</li>
+          <li xml:lang="zh-CN">修复已下载音乐在外部删除后不更新。</li>
+          <li>Fix window resize sometimes not responding.</li>
+          <li xml:lang="zh-CN">修复调整大小有时无反应。</li>
+          <li>Fix incomplete shadows at menu corners on non-Wayland systems.</li>
+          <li xml:lang="zh-CN">修复非 Wayland 下菜单四角存在不完整阴影。</li>
+          <li>Fix playback URL expiration error handling.</li>
+          <li xml:lang="zh-CN">修复播放地址过期错误处理。</li>
+          <li>Add Wayland window rule workaround and documentation.</li>
+          <li xml:lang="zh-CN">添加 Wayland 窗口规则 workaround 和文档。</li>
+          <li>Adjust menu size.</li>
+          <li xml:lang="zh-CN">调整菜单大小。</li>
+          <li>Update dependencies and Electron.</li>
+          <li xml:lang="zh-CN">更新依赖和 Electron。</li>
+          <li>Update resource pack to 3.1.34.</li>
+          <li xml:lang="zh-CN">更新资源包到 3.1.34。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.15.3" date="2026-06-29">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.15.3</url>
+      <description>
+        <ul>
+          <li>Fixed abnormal mouse state after dragging on X11.</li>
+          <li xml:lang="zh-CN">修复 X11 下拖动后鼠标状态异常。</li>
+          <li>Fixed built-in custom skin loading.</li>
+          <li xml:lang="zh-CN">修复自带自定义皮肤加载。</li>
+          <li>Organized power management code.</li>
+          <li xml:lang="zh-CN">整理电源管理代码。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.15.2" date="2026-06-28">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.15.2</url>
+      <description>
+        <ul>
+          <li>Fixed addid3 error handling.</li>
+          <li xml:lang="zh-CN">添加 addid3 错误处理。</li>
+          <li>Fixed music cloud disk download error.</li>
+          <li xml:lang="zh-CN">修复音乐网盘下载错误。</li>
+          <li>Fixed download speed calculation.</li>
+          <li xml:lang="zh-CN">修复下载速度计算。</li>
+          <li>Fixed management UI showing Not Found on Windows.</li>
+          <li xml:lang="zh-CN">修复管理 UI 在 Windows 下显示 Not Found。</li>
+          <li>Use client-specified Referer header.</li>
+          <li xml:lang="zh-CN">使用客户端指定的 Referer 头。</li>
+          <li>Use asynchronous ID3 tagger.</li>
+          <li xml:lang="zh-CN">使用异步 ID3 Tagger。</li>
+          <li>Use asynchronous I/O operations.</li>
+          <li xml:lang="zh-CN">使用异步 IO 操作。</li>
+          <li>Clean download cache on startup.</li>
+          <li xml:lang="zh-CN">启动时清理下载缓存。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.15.1" date="2026-06-23">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.15.1</url>
+      <description>
+        <ul>
+          <li>Fixed an issue where some cookies did not exist at startup.</li>
+          <li xml:lang="zh-CN">修复部分 Cookie 在启动时不存在的问题。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.15.0" date="2026-06-21">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.15.0</url>
+      <description>
+        <ul>
+          <li>Full local music library support.</li>
+          <li xml:lang="zh-CN">完整本地音乐库支持。</li>
+          <li>Dawn log support.</li>
+          <li xml:lang="zh-CN">曙光日志支持。</li>
+          <li>Handle unexpected AudioContext suspend.</li>
+          <li xml:lang="zh-CN">处理非预期的 AudioContext suspend。</li>
+          <li>Fixed mini player window being closable.</li>
+          <li xml:lang="zh-CN">修复迷你播放器窗口可被关闭。</li>
+          <li>Bind MediaSession playback state to the player.</li>
+          <li xml:lang="zh-CN">将 MediaSession 播放状态绑定在播放器上。</li>
+          <li>Reuse effect input node as ReplayGain node.</li>
+          <li xml:lang="zh-CN">复用效果输入节点作为 ReplayGain 节点。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.14.0" date="2026-06-11">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.14.0</url>
+      <description>
+        <ul>
+          <li>Support setting auto-start on boot.</li>
+          <li xml:lang="zh-CN">支持设置开机自动启动。</li>
+          <li>Support for NCAE audio format parsing.</li>
+          <li xml:lang="zh-CN">NCAE 音效格式解析。</li>
+          <li>Support for audio effects.</li>
+          <li xml:lang="zh-CN">音效支持。</li>
+          <li>Customizable desktop lyrics background opacity.</li>
+          <li xml:lang="zh-CN">桌面歌词自定义透明度。</li>
+          <li>Fixed local folder path separator error.</li>
+          <li xml:lang="zh-CN">本地文件夹分隔符错误。</li>
+          <li>Fixed local music scanning.</li>
+          <li xml:lang="zh-CN">修复本地音乐扫描。</li>
+          <li>Fixed local music not supporting Range requests.</li>
+          <li xml:lang="zh-CN">修复本地音乐不支持 Range 请求。</li>
+          <li>Refactored tray icon interaction logic on Linux.</li>
+          <li xml:lang="zh-CN">重构 Linux 下托盘图标交互逻辑。</li>
+          <li>Fixed configured proxy server not being used.</li>
+          <li xml:lang="zh-CN">修复配置的代理服务器未被使用。</li>
+          <li>Do not load unnecessary modules in child windows.</li>
+          <li xml:lang="zh-CN">不在子窗口加载非必要模块。</li>
+          <li>Added title to menu window.</li>
+          <li xml:lang="zh-CN">为菜单窗口添加标题。</li>
+          <li>Ensured consistent height of desktop lyrics toolbar.</li>
+          <li xml:lang="zh-CN">确保桌面歌词工具栏高度一致。</li>
+          <li>Use logarithmic volume conversion.</li>
+          <li xml:lang="zh-CN">使用对数转换音量。</li>
+          <li>Updated dependencies.</li>
+          <li xml:lang="zh-CN">更新依赖。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.13.1" date="2026-06-04">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.13.1</url>
+      <description>
+        <ul>
+          <li>Fixed the current line not scrolling when desktop lyrics interpolation is disabled.</li>
+          <li xml:lang="zh-CN">修复禁用桌面歌词插值后当前行不滚动。</li>
+          <li>Fixed incorrect X11 tray menu position.</li>
+          <li xml:lang="zh-CN">修复 X11 托盘菜单位置不正确。</li>
+          <li>Updated dependencies.</li>
+          <li xml:lang="zh-CN">更新依赖。</li>
+          <li>Removed unused localization resources.</li>
+          <li xml:lang="zh-CN">删除不使用的本地化资源。</li>
+          <li>Moved Chromium license agreement from package to Assets.</li>
+          <li xml:lang="zh-CN">将 Chromium 许可协议从包中移动到 Assets 中。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.13.0" date="2026-05-31">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.13.0</url>
+      <description>
+        <ul>
+          <li>Support launching from web links.</li>
+          <li xml:lang="zh-CN">支持网页端唤起。</li>
+          <li>Handle mute button call in mini player.</li>
+          <li xml:lang="zh-CN">迷你播放器静音按钮的 call 没有被处理。</li>
+          <li>Allow disabling hardware acceleration.</li>
+          <li xml:lang="zh-CN">允许禁用硬件加速。</li>
+          <li>Support using system CA store.</li>
+          <li xml:lang="zh-CN">支持使用系统 CA 存储。</li>
+          <li>Word-by-word lyrics.</li>
+          <li xml:lang="zh-CN">逐字歌词。</li>
+          <li>Allow disabling desktop lyrics line interpolation progress.</li>
+          <li xml:lang="zh-CN">允许禁用桌面歌词行插值进度功能。</li>
+          <li>Fix calls hanging indefinitely in some cases.</li>
+          <li xml:lang="zh-CN">修复部分 call 永远卡死。</li>
+          <li>Fix windows using input region being non-interactive on non-Linux platforms.</li>
+          <li xml:lang="zh-CN">修复使用 input region 的窗口在非 Linux 下无法交互。</li>
+          <li>Fix race condition in AudioStreamer.</li>
+          <li xml:lang="zh-CN">修复 AudioStreamer 中的竞争条件。</li>
+          <li>Fix native menu not existing after app launch.</li>
+          <li xml:lang="zh-CN">修复原生菜单在应用启动后不存在。</li>
+          <li>Slightly increase update notification popup delay.</li>
+          <li xml:lang="zh-CN">稍微添加更新消息弹窗延迟。</li>
+          <li>Refactor events (migrate from EventTarget to Emittery).</li>
+          <li xml:lang="zh-CN">重构事件（从 EventTarget 迁移到 Emittery）。</li>
+          <li>Refactor settings storage (use Keyv).</li>
+          <li xml:lang="zh-CN">重构设置存储（使用 Keyv 储存）。</li>
+          <li>Refactor desktop lyrics cross-process communication.</li>
+          <li xml:lang="zh-CN">重构桌面歌词跨进程通信。</li>
+          <li>Refactor HTTP caching mechanism (use got native caching).</li>
+          <li xml:lang="zh-CN">重构 HTTP 缓存机制（使用 got 原生缓存）。</li>
+          <li>Decouple YunxinIM from channels.</li>
+          <li xml:lang="zh-CN">将 YunxinIM 与 channel 解耦。</li>
+          <li>Refactor AudioStreamer to OnlineStreamer.</li>
+          <li xml:lang="zh-CN">将 AudioStreamer 重构为 OnlineStreamer。</li>
+          <li>General code cleanup.</li>
+          <li xml:lang="zh-CN">代码整体清理。</li>
+          <li>Refactor music recognition.</li>
+          <li xml:lang="zh-CN">重构听歌识曲。</li>
+          <li>Refactor audio data capture worklet management.</li>
+          <li xml:lang="zh-CN">重构音频数据捕捉 Worklet 管理。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.12.2" date="2026-05-24">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.12.2</url>
+      <description>
+        <ul>
+          <li>Allow enabling Electron default menu.</li>
+          <li xml:lang="zh-CN">允许启用 Electron 默认菜单。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.12.1" date="2026-05-22">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.12.1</url>
+      <description>
+        <ul>
+          <li>Improved Wayland and X11 middleware.</li>
+          <li xml:lang="zh-CN">改进 Wayland、X11 中间层。</li>
+          <li>Fixed a thread crash in the Flatpak menu.</li>
+          <li xml:lang="zh-CN">修复 Flatpak 下菜单出现线程崩溃。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.12.0" date="2026-05-21">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.12.0</url>
+      <description>
+        <ul>
+          <li>Compatibility fixes: Fixed music cloud upload, music recognition, and mini player lyrics display.</li>
+          <li xml:lang="zh-CN">兼容性修复：修复无法上传音乐网盘、听歌识曲、mini 播放器歌词显示。</li>
+          <li>Bug fixes: Fixed UI freeze after closing main window, MV stuck loading, anonymous API error 400, infinite VIP trial loading, Wayland ID race condition, and mouse blocking on menu open.</li>
+          <li xml:lang="zh-CN">BUG 修复：修复主界面关闭后播放界面渲染卡死、MV 卡在加载中、匿名 API 400 错误、非会员 VIP 试听无限加载、Wayland ID 竞争条件、菜单打开后鼠标被拦截。</li>
+          <li>Other changes: Migrated from neon-rs to napi-rs, refactored lyrics sync, and upgraded Electron to v42.2.0.</li>
+          <li xml:lang="zh-CN">其他修改：从 neon-rs 迁移到 napi-rs、重构歌词同步、升级 Electron 至 42.2.0。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.11.4" date="2026-05-12">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.11.4</url>
+      <description>
+        <ul>
+          <li>Fixed third-party login.</li>
+          <li xml:lang="zh-CN">修复第三方登录。</li>
+          <li>Fixed User-Agent error on Linux.</li>
+          <li xml:lang="zh-CN">修复 Linux 下 User-Agent 错误。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.11.3" date="2026-05-11">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.11.3</url>
+      <description>
+        <ul>
+          <li>Improved visibility of desktop lyrics unlock button on Linux.</li>
+          <li xml:lang="zh-CN">提高 Linux 下桌面歌词解锁按钮可见度。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.11.2" date="2026-05-10">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.11.2</url>
+      <description>
+        <ul>
+          <li>Fix connection error when using HTTP proxy.</li>
+          <li xml:lang="zh-CN">修复连接HTTP代理出错。</li>
+          <li>Mini player now displays default cover when no music is loaded.</li>
+          <li xml:lang="zh-CN">mini 播放器无音乐时没有显示默认封面（已修复）。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.11.1" date="2026-05-10">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.11.1</url>
+      <description>
+        <ul>
+          <li>Updated dependencies and Electron.</li>
+          <li xml:lang="zh-CN">更新依赖和 Electron。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.11.0" date="2026-05-10">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.11.0</url>
+      <description>
+        <ul>
+          <li>Added mini player mode.</li>
+          <li xml:lang="zh-CN">新增 mini 播放器模式。</li>
+          <li>Added proxy support.</li>
+          <li xml:lang="zh-CN">新增代理支持。</li>
+          <li>Fixed downloaded track index not handling subdirectories.</li>
+          <li xml:lang="zh-CN">修复已下载曲目索引无法处理子目录的问题。</li>
+          <li>Fixed desktop lyrics not allowing mouse clicks when locked.</li>
+          <li xml:lang="zh-CN">修复桌面歌词锁定后鼠标点击不穿透的问题。</li>
+          <li>Fixed error when exiting while buffering.</li>
+          <li xml:lang="zh-CN">修复缓冲时退出出现错误的问题。</li>
+          <li>Changed Flatpak default download directory.</li>
+          <li xml:lang="zh-CN">更改 Flatpak 默认下载目录。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.10.4" date="2026-05-04">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.10.4</url>
+      <description>
+        <ul>
+          <li>Fixed podcast download failure.</li>
+          <li xml:lang="zh-CN">修复播客下载失败问题。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.10.2" date="2026-05-04">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.10.2</url>
+      <description>
+        <ul>
+          <li>Fixed cookie expiration time.</li>
+          <li xml:lang="zh-CN">修复 Cookie 过期时间。</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.10.1" date="2026-05-04">
+      <description>
+        <p>Fixes Cookie management.</p>
+        <p xml:lang="zh-CN">修复 Cookie 管理。</p>
+      </description>
+    </release>
+    <release version="0.10.0" date="2026-05-04">
+      <description>
+        <p>Custom skin support; fix multiple request issues; update resource package to 3.1.32.</p>
+        <p xml:lang="zh-CN">自定义换肤支持；修复多个请求问题；更新资源包到 3.1.32。</p>
+      </description>
+    </release>
+    <release version="0.9.0" date="2026-05-03">
+      <description>
+        <p>Listen Together feature; new version check; fix downloaded MP3 files being saved with .ncm extension.</p>
+        <p xml:lang="zh-CN">一起听功能；新版本检查；修复下载的 MP3 被保存为 NCM 后缀的问题。</p>
+      </description>
+    </release>
+    <release version="0.8.0" date="2026-05-01">
+      <description>
+        <p>Allow custom download/cache paths; fix X11 window dragging; fix Shell API Windows path handling; enforce initial download directory selection in Flatpak.</p>
+        <p xml:lang="zh-CN">允许自定义下载/缓存路径；修复 X11 窗口拖动问题；修复 Shell API 的 Windows 路径处理问题；强制在 Flatpak 中选择初始下载目录。</p>
+      </description>
+    </release>
+    <release version="0.7.0" date="2026-04-29">
+      <description>
+        <p>Supports local music library, local music playback and music downloading.</p>
+        <p xml:lang="zh-CN">支持本地音乐库、本地音乐播放、音乐下载</p>
+      </description>
+    </release>
+    <release version="0.6.1" date="2026-04-26">
+      <description>
+        <p>Improved HTTP request mechanism. In hope of better performance and stability.</p>
+        <p xml:lang="zh-CN">改进了 HTTP 请求机制，以期获得更好的性能和稳定性。</p>
+      </description>
+    </release>
+    <release version="0.6.0" date="2026-04-24">
+      <description>
+        <p>Supports overriding main window size limits.</p>
+        <p xml:lang="zh-CN">支持覆盖主窗口大小限制。</p>
+      </description>
+    </release>
+    <release version="0.5.6" date="2026-04-24">
+      <description>
+        <p>Improved aarch64 support.</p>
+        <p xml:lang="zh-CN">完善 aarch64 支持。</p>
+      </description>
+    </release>
+    <release version="0.5.3" date="2026-04-21">
+      <description>
+        <p>Improved overall compatibility and stability for running Netease Cloud Music web resources on Linux.</p>
+        <p xml:lang="zh-CN">提升了在 Linux 上运行网易云音乐网页资源时的整体兼容性与稳定性。</p>
+      </description>
+    </release>
+  </releases>
+
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">moderate</content_attribute>
+    <content_attribute id="social-info">mild</content_attribute>
+    <content_attribute id="money-purchasing">intense</content_attribute>
+  </content_rating>
+</component>

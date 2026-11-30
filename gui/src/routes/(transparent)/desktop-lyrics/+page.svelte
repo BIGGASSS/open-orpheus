@@ -8,10 +8,12 @@
   import IconButton from "$lib/components/IconButton.svelte";
   import { cn } from "$lib/utils";
   import { getBridge } from "$lib/bridge";
+  import { platform } from "$lib/env";
   import type { DesktopLyricsContract } from "@shared/contracts/desktop-lyrics-api";
   import { inputRegionAttachment } from "$lib/inputRegion";
   import { lyricsBridgeEmitter, getLyrics, getSlogan, getPlayState, getTime } from "$lib/lyrics";
   import * as settings from "$lib/settings";
+  import { SETTINGS } from "@shared/settings";
   import multihover from "$lib/multihover";
   import { onpointerdrag } from "$lib/pointer";
 
@@ -124,17 +126,17 @@
   // This component would never be unmounted, events does not need to be removed.
   settings.events.on("change", (e) => {
     const { key, value } = e.data;
-    if (key === "desktopLyrics.interpolatedLyricLine") {
+    if (key === SETTINGS.kDesktopLyricsInterpolatedLyricLine) {
       interpolatedLyricLine = value as boolean;
-    } else if (key === "desktopLyrics.opacity") {
+    } else if (key === SETTINGS.kDesktopLyricsOpacity) {
       opacity = value as number;
     }
   });
-  settings.get("desktopLyrics.interpolatedLyricLine").then((v) => {
+  settings.get(SETTINGS.kDesktopLyricsInterpolatedLyricLine).then((v) => {
     if (v === undefined) return;
     interpolatedLyricLine = v as boolean;
   });
-  settings.get("desktopLyrics.opacity").then((v) => {
+  settings.get(SETTINGS.kDesktopLyricsOpacity).then((v) => {
     if (v === undefined) return;
     opacity = v as number;
   });
@@ -223,11 +225,16 @@
     onpointerenter={() => {
       clearTimeout(disableTimer);
     }}
-    onpointerleave={() => {
+    onpointerleave={(e) => {
       clearTimeout(enableTimer);
-      disableTimer = setTimeout(() => {
-        enableFullInteraction = false;
-      }, 1000);
+      // For pointer devices that is not mouse, we provide more time for user to interact
+      // with the UI.
+      disableTimer = setTimeout(
+        () => {
+          enableFullInteraction = false;
+        },
+        e.pointerType === "mouse" ? 1000 : 8000
+      );
     }}
     onwheel={(e) => {
       e.preventDefault();
@@ -239,7 +246,7 @@
   >
     <div
       class="flex justify-center gap-2 {locked
-        ? api.platform === 'linux'
+        ? platform === 'linux'
           ? 'opacity-25 group-hover:opacity-100'
           : 'invisible group-hover:visible'
         : !enableFullInteraction

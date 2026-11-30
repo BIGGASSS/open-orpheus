@@ -2,6 +2,7 @@ packages:
   - "."
   - "gui/"
   - "modules/*"
+  - "packages/*"
 catalog:
   "@electron/fuses": ^2.1.3
   keyv: 6.1.0
@@ -12,6 +13,9 @@ allowBuilds:
   esbuild: true
   unrs-resolver: true
 patchedDependencies:
+  # 上游核心修复：IPC 分帧、连接取消和关闭清理
+  # 本地保留：套接字归属/类型校验、目录回退及异常帧限制
+  "@discordjs/rpc": patches/@discordjs__rpc.patch
   # Drop other adapter support, as we always use node:sqlite
   "@keyv/sqlite": patches/@keyv__sqlite.patch
   # Make it search for toolchain in node_modules too
@@ -29,6 +33,8 @@ overrides:
   "@keyv/sqlite>sqlite3": "-"
   # Safe to upgrade (no actual breaking changes for this project)
   "@electron-forge/plugin-fuses>@electron/fuses": "catalog:"
+  # Example plugin's API override
+  "@open-orpheus/plugin-example-plugin>@open-orpheus/plugin-api": "workspace:*"
 minimumReleaseAgeExclude:
   # I believe electron's releases are very trustable
   - electron

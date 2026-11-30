@@ -33,10 +33,12 @@ import { mainWindow } from "./main/window";
 import { sendIfAlive } from "./main/util/send";
 import registerAsProtocolClient from "./main/protocol";
 import { parseLocalFile, parseWebCommand, raceArgument } from "./main/arguments";
+import { SETTINGS } from "@shared/settings";
 import { toError } from "@shared/util";
 import { installLifecycle, setStartupTask } from "./main/lifecycle";
 import { checkEnvFlagPresent } from "./main/util/env";
 import { isFileNotFound } from "./main/util/fs";
+import { isNCMUrl } from "./main/util/url";
 import { PackageDownloadReason } from "@shared/types/package-download";
 
 import type WebPack from "./main/packs/WebPack";
@@ -85,6 +87,15 @@ protocol.registerSchemesAsPrivileged([
       corsEnabled: true,
     },
   },
+  {
+    scheme: "assets",
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+    },
+  },
 ]);
 
 app.setPath("userData", userdataDir);
@@ -117,8 +128,8 @@ app.on("ready", async () => {
     await mkdir(path.join(dataDir), { recursive: true });
 
     let userAgent = session.defaultSession.getUserAgent();
-    if (os.platform() === "linux") {
-      // Make some modules think we are indeed on desktop.
+    if (os.platform() !== "win32") {
+      // Force Windows User-Agent
       userAgent = userAgent.replace(
         /^(Mozilla\/5\.0 \([^)]*\))/,
         "Mozilla/5.0 (Windows NT 10.0; WOW64)"
@@ -290,7 +301,7 @@ app.on("ready", async () => {
           if (frame.isDestroyed()) return;
           const url = new URL(frame.url);
           // We want only secure, trusted pages
-          if (url.protocol === "https:" || url.hostname.endsWith("music.163.com"))
+          if (url.protocol === "https:" || isNCMUrl(url))
             void frame.executeJavaScript("window.channel = window.channel ?? {};");
         });
       });
@@ -299,19 +310,22 @@ app.on("ready", async () => {
     LOGGER.debug("Enabled window.channel injection for default-session frames");
 
     // Initialize schemes and get registrars
-    const [registerOrpheusScheme, registerAudioScheme] = await Promise.all([
+    const [registerOrpheusScheme, registerAudioScheme, registerAssetsScheme] = await Promise.all([
       import("./main/orpheus").then((m) => m.default),
       import("./main/audio").then((m) => m.default),
+      import("./main/assets").then((m) => m.default),
     ]);
 
     // Register for default session
     registerOrpheusScheme(protocol);
     registerAudioScheme(protocol);
+    registerAssetsScheme(protocol);
 
     // Register for Open Orpheus session
     registerOrpheusScheme(openOrpheusSession.protocol);
+    registerAssetsScheme(openOrpheusSession.protocol);
 
-    LOGGER.info({ schemes: ["orpheus", "audio"] }, "Protocol schemes registered");
+    LOGGER.info({ schemes: ["orpheus", "audio", "assets"] }, "Protocol schemes registered");
 
     await import("./main/database").then(async (m) => {
       await m.initializeDatabases();
@@ -386,7 +400,7 @@ app.on("ready", async () => {
 
         // Apply stored proxy settings
         const { kv: settings } = await import("./main/settings");
-        const proxy = await settings.get("proxy");
+        const proxy = await settings.get(SETTINGS.kProxy);
         if (typeof proxy !== "string" || !proxy) return;
 
         try {
@@ -441,10 +455,18 @@ app.on("ready", async () => {
 
     LOGGER.info("Startup services initialized");
 
+    // Discover plugins and register preload IPC before creating the main window.
+    // Main-process plugins are activated after the main window is created.
+    const pluginSystem = await import("./main/plugin").then((m) => m.installPluginSystem());
+
     // Create main window
     await (await import("./main/windows/main")).default();
 
     LOGGER.info("Main window created");
+
+    void pluginSystem?.activateAll().catch((error: unknown) => {
+      LOGGER.error({ err: error }, "Plugin activation failed");
+    });
 
     // TODO: Maybe only do this on first launch?
     // Register as orpheus:// clent

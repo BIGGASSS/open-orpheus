@@ -2,15 +2,20 @@ import { join } from "node:path";
 
 import { BaseWindow, screen, WebContentsView } from "electron";
 import { DesktopEnvironment, forgetWindowState, getDesktopEnvironment } from "@open-orpheus/window";
+import type { LayerShellOptions } from "@open-orpheus/window";
 
+import type { Mount } from "@shared/bridge/hub";
+import type { InputRegionContract } from "@shared/contracts/input-region-api";
+import type { MenuSurfaceContract } from "@shared/contracts/menu-surface-api";
 import type { InputRegion } from "@shared/types/input-region";
 import type { MenuChildOpenRequest } from "@shared/types/menu-surface";
 import { toError } from "@shared/util";
 
+import { windowHub } from "@main/bridge/window";
+
 import { SURFACE_READY_TIMEOUT_MS } from "../constants";
 import { font } from "../../gui";
 import { BaseWindowManagedWindow, guiUrl as makeGuiUrl } from "../../window";
-import { sendIfAlive } from "../../util/send";
 import type {
   MenuMeasurement,
   MenuSurfaceConfig,
@@ -36,20 +41,11 @@ export interface MenuSurfaceHandlers {
   onOpenChild(request: MenuChildOpenRequest): void | Promise<void>;
   onCloseChildren(parentId: MenuSurfaceId): void;
   onBlur?(surfaceId: MenuSurfaceId): void;
+  onFocus?(surfaceId: MenuSurfaceId): void;
   onMeasurement?(surfaceId: MenuSurfaceId, measurement: MenuMeasurement): void;
 }
 
 interface PrepareMessage extends MenuSurfaceConfig {
-  requestId: number;
-}
-
-interface MeasurementMessage {
-  requestId: number;
-  width: number;
-  height: number;
-}
-
-interface VisibleMessage {
   requestId: number;
 }
 
@@ -91,6 +87,8 @@ export class BaseWindowMenuSurface implements MenuSurface {
   private readonly host = new BaseWindowManagedWindow();
 
   private window: BaseWindow | null = null;
+  private layerShellOptions: LayerShellOptions | null = null;
+  private appliedLayerSize: { width: number; height: number } | null = null;
   private pendingInputRegions: InputRegion[] | null = null;
   private measurement: MenuMeasurement | null = null;
   private requestId = 0;
@@ -104,6 +102,7 @@ export class BaseWindowMenuSurface implements MenuSurface {
   private blurArmed = false;
 
   private readonly options: Required<WindowSurfaceOptions>;
+  private mount!: Mount<MenuSurfaceContract>;
 
   constructor(
     private readonly handlers: MenuSurfaceHandlers,
@@ -138,70 +137,68 @@ export class BaseWindowMenuSurface implements MenuSurface {
   }
 
   private registerIpc() {
-    const ipc = this.view.webContents.ipc;
+    const hub = windowHub(this.view.webContents);
 
-    ipc.handle("menu.surface.ready", async () => {
-      this.rendererReady.resolve();
-      return true;
+    this.mount = hub.mount<MenuSurfaceContract>("menu", {
+      surface: {
+        ready: async () => {
+          this.rendererReady.resolve();
+          return true;
+        },
+        getFont: async () => font,
+        reportSize: async (_ctx, payload) => {
+          if (payload.requestId !== this.requestId) return false;
+          if (!Number.isFinite(payload.width) || !Number.isFinite(payload.height)) {
+            this.measurementRequest?.reject(new Error("invalid menu measurement"));
+            this.measurementRequest = null;
+            return false;
+          }
+          const measurement = {
+            width: Math.ceil(payload.width),
+            height: Math.ceil(payload.height),
+          };
+          this.measurement = measurement;
+          if (this.measurementRequest) {
+            this.measurementRequest.resolve(measurement);
+            this.measurementRequest = null;
+            return true;
+          }
+          if (!this.prepared) return false;
+          this.applyMeasurement(measurement);
+          return true;
+        },
+        visible: async (_ctx, payload) => {
+          if (payload.requestId !== this.requestId || !this.visibleRequest) return false;
+          this.visibleRequest.resolve();
+          this.visibleRequest = null;
+          return true;
+        },
+        itemClick: async (_ctx, menuId) => {
+          this.handlers.onItemClick(menuId);
+        },
+        btnClick: async (_ctx, btnId) => {
+          this.handlers.onButtonClick(btnId);
+        },
+        close: async () => {
+          this.handlers.onClose();
+        },
+        openChild: async (_ctx, request) => {
+          await this.handlers.onOpenChild(request);
+        },
+        closeChildren: async (_ctx, parentId) => {
+          this.handlers.onCloseChildren(parentId);
+        },
+      },
     });
 
-    ipc.handle("menu.surface.getFont", async () => font);
-
-    ipc.handle("menu.surface.reportSize", async (_event, payload: MeasurementMessage) => {
-      if (payload.requestId !== this.requestId) return false;
-      if (!Number.isFinite(payload.width) || !Number.isFinite(payload.height)) {
-        this.measurementRequest?.reject(new Error("invalid menu measurement"));
-        this.measurementRequest = null;
-        return false;
-      }
-      const measurement = {
-        width: Math.ceil(payload.width),
-        height: Math.ceil(payload.height),
-      };
-      this.measurement = measurement;
-      if (this.measurementRequest) {
-        this.measurementRequest.resolve(measurement);
-        this.measurementRequest = null;
-        return true;
-      }
-      if (!this.prepared) return false;
-      this.applyMeasurement(measurement);
-      return true;
-    });
-
-    ipc.handle("menu.surface.visible", async (_event, payload: VisibleMessage) => {
-      if (payload.requestId !== this.requestId || !this.visibleRequest) return false;
-      this.visibleRequest.resolve();
-      this.visibleRequest = null;
-      return true;
-    });
-
-    ipc.handle("menu.surface.itemClick", async (_event, menuId: string | null) => {
-      this.handlers.onItemClick(menuId);
-    });
-
-    ipc.handle("menu.surface.btnClick", async (_event, btnId: string) => {
-      this.handlers.onButtonClick(btnId);
-    });
-
-    ipc.handle("menu.surface.close", async () => {
-      this.handlers.onClose();
-    });
-
-    ipc.handle("menu.surface.openChild", async (_event, request: MenuChildOpenRequest) => {
-      await this.handlers.onOpenChild(request);
-    });
-
-    ipc.handle("menu.surface.closeChildren", async (_event, parentId: MenuSurfaceId) => {
-      this.handlers.onCloseChildren(parentId);
-    });
-
-    ipc.handle("inputRegion.setInputRegions", async (_event, regions: InputRegion[]) => {
-      if (!this.window || this.window.isDestroyed()) {
-        this.pendingInputRegions = regions;
-        return true;
-      }
-      return this.applyInputRegions(regions);
+    hub.mount<InputRegionContract>("inputRegion", {
+      setInputRegions: async (_ctx, regions) => {
+        if (!this.window || this.window.isDestroyed()) {
+          this.pendingInputRegions = regions;
+          return true;
+        }
+        return this.applyInputRegions(regions);
+      },
     });
   }
 
@@ -223,7 +220,7 @@ export class BaseWindowMenuSurface implements MenuSurface {
     const measurement = deferred<MenuMeasurement>();
     this.measurementRequest = measurement;
     const message: PrepareMessage = { ...config, requestId: this.requestId };
-    sendIfAlive(this.view.webContents, "menu.surface.prepare", message);
+    this.mount.emit.surface.prepare(message);
 
     const result = this.options.measure
       ? await withTimeout(measurement.promise, readyTimeout, "menu measurement")
@@ -253,9 +250,38 @@ export class BaseWindowMenuSurface implements MenuSurface {
   private applyMeasurement(measurement: MenuMeasurement): void {
     const current = this.window;
     if (!current || current.isDestroyed()) return;
+    if (
+      this.layerShellOptions &&
+      (this.appliedLayerSize?.width !== measurement.width ||
+        this.appliedLayerSize?.height !== measurement.height)
+    ) {
+      // Layer state is double-buffered: queue set_size before the window
+      // resize commits the surface, or the compositor keeps the old size.
+      this.host.setLayerShellSize(measurement.width, measurement.height);
+      this.appliedLayerSize = { width: measurement.width, height: measurement.height };
+    }
     current.setSize(measurement.width, measurement.height);
     this.view.setBounds({ x: 0, y: 0, ...measurement });
+    if (this.layerShellOptions) {
+      // The pending set_size only takes effect at the surface's next commit.
+      // A repaint guarantees Chromium produces one even if the size itself did
+      // not change its buffer.
+      this.view.webContents.invalidate();
+    }
     this.handlers.onMeasurement?.(this.id, measurement);
+  }
+
+  /**
+   * Create this surface as a layer surface.
+   *
+   * Must be called before `present()`: the policy has to be registered before
+   * the window (and therefore its first role object) exists.
+   */
+  setLayerShell(options: LayerShellOptions): void {
+    if (this.presented) {
+      throw new Error("cannot set a layer-shell policy on a presented surface");
+    }
+    this.layerShellOptions = options;
   }
 
   present(): void {
@@ -265,6 +291,10 @@ export class BaseWindowMenuSurface implements MenuSurface {
     if (this.window) return;
 
     const { width, height } = this.measurement;
+    if (this.layerShellOptions && !this.host.setLayerShell(this.layerShellOptions)) {
+      throw new Error("layer-shell policy was refused");
+    }
+    this.appliedLayerSize = { width, height };
     const opaqueFallback = getDesktopEnvironment() === DesktopEnvironment.X11;
     this.view.setBackgroundColor(opaqueFallback ? this.backgroundColor : "#00000000");
     const window = new BaseWindow({
@@ -273,7 +303,7 @@ export class BaseWindowMenuSurface implements MenuSurface {
       width,
       height,
       fullscreen: this.options.fullscreen,
-      transparent: !opaqueFallback,
+      transparent: this.layerShellOptions !== null || !opaqueFallback,
       backgroundColor: opaqueFallback ? this.backgroundColor : "#00000000",
       resizable: false,
       skipTaskbar: true,
@@ -314,13 +344,16 @@ export class BaseWindowMenuSurface implements MenuSurface {
         this.handlers.onClose();
       }
     });
+    window.on("focus", () => {
+      if (!this.closed) this.handlers.onFocus?.(this.id);
+    });
     window.on("blur", () => {
       if (!this.closed && this.blurArmed) this.handlers.onBlur?.(this.id);
     });
   }
 
   sendCursor(position: { x: number; y: number; fallback?: boolean }): void {
-    sendIfAlive(this.view.webContents, "menu.surface.cursor", {
+    this.mount.emit.surface.cursor({
       requestId: this.requestId,
       x: position.x,
       y: position.y,
@@ -368,7 +401,7 @@ export class BaseWindowMenuSurface implements MenuSurface {
     };
     syncViewBounds();
     this.view.webContents.focus();
-    sendIfAlive(this.view.webContents, "menu.surface.show", { requestId: this.requestId });
+    this.mount.emit.surface.show({ requestId: this.requestId });
 
     await withTimeout(
       visible.promise,
@@ -385,7 +418,7 @@ export class BaseWindowMenuSurface implements MenuSurface {
 
   update(update: MenuUpdate): void {
     if (this.closed) return;
-    sendIfAlive(this.view.webContents, "menu.surface.update", update);
+    this.mount.emit.surface.update(update);
     if (update.items) {
       this.presentation = this.presentation ? { ...this.presentation, items: update.items } : null;
     }

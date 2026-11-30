@@ -15,7 +15,9 @@ import {
 
 import { guiUrl, mainWindow, ManagedWindow, OnDemandWindow, switchWindowPolicy } from "../window";
 import { sendIfAlive } from "../util/send";
-import { registerIpcHandlers } from "../bridge/register";
+import type { Mount } from "@shared/bridge/hub";
+import { mountIpcHandlers } from "../bridge/window";
+import { SETTINGS } from "@shared/settings";
 import { toError } from "@shared/util";
 import type {
   DesktopLyricsContract,
@@ -52,26 +54,32 @@ export const lyricsStyle: LyricsStyle = {
   dropShadow: false,
   showTranslate: ShowTranslate.Translate,
 };
-export function refreshLyricsStyle() {
-  return window.send("desktopLyrics.styleUpdate", lyricsStyle);
+let lyricsEvents: Mount<DesktopLyricsContract>["emit"] | null = null;
+
+export function refreshLyricsStyle(): boolean {
+  lyricsEvents?.styleUpdate(lyricsStyle);
+  return true;
 }
 
 export let lyricsOffset = 0;
 export function setLyricsOffset(offset: number) {
   lyricsOffset = offset;
-  return window.send("desktopLyrics.offsetUpdate", offset);
+  lyricsEvents?.offsetUpdate(offset);
+  return true;
 }
 
 export let lyricsLocked = false;
 export function setLyricsLocked(locked: boolean) {
   lyricsLocked = locked;
-  return window.send("desktopLyrics.lockUpdate", locked);
+  lyricsEvents?.lockUpdate(locked);
+  return true;
 }
 
 let lyricsPlayInfo: DesktopLyricsPlayInfo | null = null;
 export function updateLyricsPlayInfo(info: DesktopLyricsPlayInfo | null) {
   lyricsPlayInfo = info;
-  return window.send("desktopLyrics.playInfoUpdate", info);
+  lyricsEvents?.playInfoUpdate(info);
+  return true;
 }
 
 function performAction(action: string) {
@@ -104,12 +112,12 @@ function setupDesktopLyricsWindow(wnd: BrowserWindow): BrowserWindow {
   });
 
   wnd.on("blur", () => {
-    sendIfAlive(wnd, "desktopLyrics.blur");
+    lyricsEvents?.blur();
   });
 
   const de = getDesktopEnvironment();
 
-  registerIpcHandlers<DesktopLyricsContract>(wnd.webContents, "desktopLyrics", {
+  const mount = mountIpcHandlers<DesktopLyricsContract>(wnd.webContents, "desktopLyrics", {
     requestFullUpdate: async () => {
       if (wnd.isDestroyed()) return;
       // Can trigger updates
@@ -142,6 +150,11 @@ function setupDesktopLyricsWindow(wnd: BrowserWindow): BrowserWindow {
       dragWindow(hwnd);
     },
   });
+  lyricsEvents = mount.emit;
+  wnd.on("closed", () => {
+    lyricsEvents = null;
+  });
+
   registerInputRegionHandlers(wnd);
   registerLyricsHandlers(wnd);
   registerSettingsHandlers(wnd);
@@ -193,7 +206,7 @@ function registerLifecycleSwitch() {
   lifecycleSwitchRegistered = true;
 
   settingsEvents.on("change", (e) => {
-    if (e.data.key !== "window.lifecycle" || !window) return;
+    if (e.data.key !== SETTINGS.kWindowLifecycle || !window) return;
     window = switchWindowPolicy(window, () => createWindowForLifecycle(e.data.value));
     LOGGER.info({ lifecycle: e.data.value }, "Desktop lyrics window lifecycle changed");
   });
@@ -201,7 +214,7 @@ function registerLifecycleSwitch() {
 
 export let window: ManagedWindow;
 export default async function createDesktopLyricsWindow() {
-  const lifecycle = await settings.get("window.lifecycle");
+  const lifecycle = await settings.get(SETTINGS.kWindowLifecycle);
   window = createWindowForLifecycle(lifecycle);
   LOGGER.info({ lifecycle }, "Desktop lyrics window created");
   registerLifecycleSwitch();
@@ -248,7 +261,7 @@ export async function createDesktopLyricsPreview(
       reject(new Error("Preview generation timed out"));
     }, 10000);
 
-    registerIpcHandlers<DesktopLyricsPreviewContract>(
+    mountIpcHandlers<DesktopLyricsPreviewContract>(
       previewWindow.webContents,
       "desktopLyricsPreview",
       {

@@ -10,6 +10,11 @@ import { fireNativeCall } from "./preload/channel";
 
 import "./preload/calls/index";
 import "./preload/playbackMode";
+import { installPreloadPlugins } from "./preload/plugin";
+import {
+  load as preloadRegistry,
+  realm as preloadRealm,
+} from "virtual:open-orpheus/registry/preload";
 
 async function getSCFonts(): Promise<string[]> {
   const fonts = (await ipcRenderer.invoke("fonts.getSCFonts")) as string[];
@@ -235,3 +240,5 @@ contextBridge.executeInMainWorld({
   },
   args: [channel, mainWorldInterface],
 });
+
+void installPreloadPlugins(preloadRegistry, preloadRealm);
