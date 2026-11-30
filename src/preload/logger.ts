@@ -5,7 +5,7 @@ type Bindings = Record<string, unknown>;
 /** `child()` factory returned by the facade. */
 type ChildFactory = (bindings: Bindings) => Facade;
 /** The facade surface: a log method per level, plus `child(bindings)`. */
-type Facade = Record<string, LogFn | ChildFactory>;
+type Facade = Record<string, LogFn> & { child: ChildFactory };
 
 /**
  * Build a `LogFn` that forwards a log entry to the main process over IPC
@@ -30,7 +30,7 @@ function forward(level: string, bindings: Bindings | undefined): LogFn {
  *
  * `child(bindings)` returns another facade that captures the bindings and
  * applies them to every forwarded entry, so the compile-time injected
- * `_logger.child({ name: "..." })` calls (see `plugins/LoggerPlugin.ts`) work
+ * `_logger.child({ name: "..." })` calls (see `tools/forge/plugins/LoggerPlugin.ts`) work
  * in the preload too — the injected binding is a real logger object instead
  * of `undefined`.
  */
