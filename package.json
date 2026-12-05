@@ -1,7 +1,7 @@
 {
   "name": "open-orpheus",
   "productName": "open-orpheus",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "An open-source implementation of Netease Cloud Music's Orpheus browser host.",
   "type": "module",
   "main": ".vite/build/main.js",
@@ -29,7 +29,10 @@
     "coverage": "vitest run --coverage",
     "e2e": "playwright test",
     "build:plugins": "node tools/scripts/build-plugins.ts",
-    "check:plugins": "pnpm -r --if-present --filter \"./packages/plugin-*\" check"
+    "check:plugins": "pnpm -r --if-present --filter \"./packages/plugin-*\" check",
+    "test:native": "vitest run --config vitest.native.config.ts",
+    "build:native-tests": "node tools/scripts/build-native-tests.ts",
+    "coverage:native": "node tools/scripts/coverage-native.ts"
   },
   "keywords": [],
   "author": {
@@ -51,7 +54,7 @@
     "@electron/fuses": "catalog:",
     "@keyv/sqlite": "6.1.0",
     "@open-orpheus/audio-effect": "workspace:*",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@types/audioworklet": "^0.0.100",
     "@types/ejs": "^3.1.5",
     "@types/electron-squirrel-startup": "^1.0.2",
@@ -61,14 +64,14 @@
     "@vitest/coverage-v8": "^5.1.2",
     "@webtoon/psd": "^0.4.0",
     "@xmldom/xmldom": "^0.9.12",
-    "@yxim/nim-web-sdk": "^9.21.19",
+    "@yxim/nim-web-sdk": "^9.21.20",
     "cookie": "^2.0.2",
     "ejs": "^7.0.2",
-    "electron": "45.5.0",
+    "electron": "45.6.1",
     "emittery": "^2.2.0",
     "es-toolkit": "^1.53.2",
     "fft.js": "^4.0.4",
-    "globals": "^17.14.0",
+    "globals": "^17.15.0",
     "got": "^16.2.0",
     "http-proxy-agent": "^9.1.0",
     "https-proxy-agent": "^9.1.0",
@@ -77,7 +80,7 @@
     "memfs": "^4.80.1",
     "mime": "^4.1.2",
     "oxfmt": "^0.80.0",
-    "oxlint": "^1.95.0",
+    "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
     "pino": "^10.4.0",
     "pino-pretty": "^13.2.0",
@@ -87,7 +90,7 @@
     "tar": "^7.5.24",
     "typescript": "catalog:",
     "unzipper": "^0.12.5",
-    "vite": "^8.4.0",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2",
     "zod": "^4.6.7"
   },
@@ -96,7 +99,6 @@
     "@open-orpheus/av3a": "workspace:*",
     "@open-orpheus/database": "workspace:*",
     "@open-orpheus/ui": "workspace:*",
-    "@open-orpheus/window": "workspace:*",
     "@silvia-odwyer/photon-node": "^0.3.4",
     "electron-squirrel-startup": "^1.0.1",
     "music-tag-native": "^1.2.0"
@@ -104,9 +106,11 @@
   "optionalDependencies": {
     "@napi-rs/cross-toolchain-arm64-target-aarch64": "^1.0.5",
     "@napi-rs/cross-toolchain-x64-target-x86_64": "^1.0.5",
+    "@open-orpheus/compositor": "workspace:*",
     "@open-orpheus/dbus": "workspace:*",
     "@open-orpheus/nowplaying": "workspace:*",
-    "@open-orpheus/system-win32": "workspace:*"
+    "@open-orpheus/system-win32": "workspace:*",
+    "@open-orpheus/window": "workspace:*"
   },
   "packageManager": "pnpm@12.23.0+sha512.02da94ffaf133f46074322afe552f90d40b5f71ae259aefbccdacc5085b1d617e98d65e0131f5748b9b67445978ee5055d7d59a473f1eef0d504854fefcd5975"
 }

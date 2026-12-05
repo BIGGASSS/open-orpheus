@@ -10,8 +10,8 @@ import started from "electron-squirrel-startup";
 // Setup logger as early as possible
 import logger from "./main/logger";
 
-// We want to hook Wayland connections as early as possible.
-import "@open-orpheus/window";
+// We want to hook compositor connections as early as possible.
+import "./main/window/bindings";
 
 // Handle errors as early as possible
 import "./main/error";
@@ -30,6 +30,7 @@ import versions from "../versions.json";
 import packManager, { NO_WEBPACK_ERROR_MESSAGE } from "./main/pack";
 import showPackgeDownloadWindow from "./main/windows/package-download";
 import { mainWindow } from "./main/window";
+import "./main/window/bootstrap";
 import { sendIfAlive } from "./main/util/send";
 import registerAsProtocolClient from "./main/protocol";
 import { parseLocalFile, parseWebCommand, raceArgument } from "./main/arguments";
@@ -330,9 +331,14 @@ app.on("ready", async () => {
     await import("./main/database").then(async (m) => {
       await m.initializeDatabases();
       await import("./main/settings").then((m) => m.initialize());
+      await import("./main/userdata").then((m) => m.initialize());
     });
 
-    LOGGER.info("Databases and settings initialized");
+    LOGGER.info("Databases and stores initialized");
+
+    // Load saved window placements and claim ownership before any managed
+    // window exists. The Wayland session must know its stable id first.
+    await import("./main/window/placement").then((m) => m.initializeWindowPlacement());
 
     // Publish lyrics on D-Bus. Linux-only and fire-and-forget: the native
     // module is loaded lazily, and startup must not wait for the session bus.

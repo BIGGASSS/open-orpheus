@@ -1,9 +1,12 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import v8 from "node:v8";
+import vm from "node:vm";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BrowserWindow } from "electron";
+import { BrowserWindow, screen } from "electron";
 
 /** Every TypeScript source file under `dir`, recursively. */
 async function collectSourceFiles(dir: string): Promise<string[]> {
@@ -22,6 +25,7 @@ async function collectSourceFiles(dir: string): Promise<string[]> {
 interface FakeWindowHandle {
   emit(event: string, ...args: unknown[]): void;
   destroyed: boolean;
+  bounds: { x: number; y: number; width: number; height: number };
   /** What the window was constructed with. */
   options: unknown;
 }
@@ -30,7 +34,7 @@ const hoisted = vi.hoisted(() => {
   /**
    * Module-init registrations are captured in plain state rather than in mock
    * call history: Vitest clears every mock before each test, which would
-   * otherwise wipe what `src/main/window.ts` registered when it was imported.
+   * otherwise wipe what `src/main/window/bootstrap.ts` registered on import.
    */
   const layerShellRefusedCallbacks: unknown[] = [];
   const appOnCalls: Array<[string, unknown]> = [];
@@ -63,6 +67,11 @@ const hoisted = vi.hoisted(() => {
     lifecycle: { state: 0 },
     shutdownFinalizers: [] as Array<{ name: string; run: () => void }>,
     drainWindowCallbacks: vi.fn(),
+    placementPrepare: vi.fn((_windowId: string, _key: string, options: unknown) => options),
+    placementBind: vi.fn(),
+    placementSave: vi.fn(),
+    placementRelease: vi.fn(),
+    placementFlush: vi.fn(() => Promise.resolve()),
     appOnCalls,
     appOn: vi.fn((event: string, handler: unknown) => {
       appOnCalls.push([event, handler]);
@@ -72,10 +81,8 @@ const hoisted = vi.hoisted(() => {
 
 vi.mock("node:os", () => ({ default: { platform: hoisted.platform } }));
 
-vi.mock("@open-orpheus/window", () => ({
-  DesktopEnvironment: { Wayland: 0, X11: 1, Windows: 2, Darwin: 3, Unknown: 4 },
-  LayerShellLayer: { Background: 0, Bottom: 1, Top: 2, Overlay: 3 },
-  getDesktopEnvironment: hoisted.desktop,
+vi.mock("../../src/main/window/bindings", () => ({
+  getCompositor: () => (hoisted.desktop() === 0 ? 1 : hoisted.desktop() === 1 ? 2 : 3),
   setInputRegion: hoisted.setInputRegion,
   setWindowLayerShell: hoisted.setWindowLayerShell,
   transferWindowState: hoisted.transferWindowState,
@@ -85,6 +92,21 @@ vi.mock("@open-orpheus/window", () => ({
   decorateWindowTitle: hoisted.decorateTitle,
   drainWindowCallbacks: hoisted.drainWindowCallbacks,
   layerShellVersion: hoisted.layerShellVersion,
+}));
+
+vi.mock("../../src/main/window/placement", () => ({
+  getWindowPlacement: () => ({
+    kind: "disabled",
+    prepare: hoisted.placementPrepare,
+    bind: hoisted.placementBind,
+    save: hoisted.placementSave,
+    release: hoisted.placementRelease,
+    flush: hoisted.placementFlush,
+  }),
+}));
+
+vi.mock("../../src/main/windows/mini-player", () => ({
+  window: { hide: vi.fn(() => Promise.resolve()) },
 }));
 
 vi.mock("../../src/main/lifecycle", () => ({
@@ -115,14 +137,11 @@ vi.mock("electron", () => {
     ipc = new FakeIpc();
     setWindowOpenHandler = vi.fn();
     send = vi.fn();
+    isDestroyed = vi.fn(() => false);
   }
 
   class FakeBrowserWindow {
     static nextId = 1;
-    static byId = new Map<number, FakeBrowserWindow>();
-    static fromId(id: number) {
-      return FakeBrowserWindow.byId.get(id) ?? null;
-    }
     readonly id = FakeBrowserWindow.nextId++;
     title = "";
     destroyed = false;
@@ -143,12 +162,17 @@ vi.mock("electron", () => {
         width: opts.width ?? 0,
         height: opts.height ?? 0,
       };
-      FakeBrowserWindow.byId.set(this.id, this);
       hoisted.policyCallsAtConstruction.push(hoisted.setWindowLayerShell.mock.calls.length);
     }
 
     bounds: { x: number; y: number; width: number; height: number };
+    minimized = false;
     getBounds() {
+      return { ...this.bounds };
+    }
+    getContentBounds = vi.fn(() => ({ ...this.bounds }));
+    isMinimized = vi.fn(() => this.minimized);
+    getNormalBounds() {
       return { ...this.bounds };
     }
     setBounds(next: { x: number; y: number; width: number; height: number }) {
@@ -244,16 +268,57 @@ vi.mock("electron", () => {
   return {
     app: { on: hoisted.appOn, whenReady: hoisted.whenReady },
     BrowserWindow: FakeBrowserWindow,
+    screen: { getDisplayMatching: vi.fn(() => ({ scaleFactor: 1 })) },
     shell: { openExternal: vi.fn() },
   };
 });
 
-import { ManagedWindow, OnDemandWindow, switchWindowPolicy } from "../../src/main/window";
-import { LayerShellLayer } from "@open-orpheus/window";
+import {
+  layerShellVersion,
+  ManagedWindow,
+  OnDemandWindow,
+  switchWindowPolicy,
+} from "../../src/main/window";
+// Application-wide hooks live outside the barrel so the classes stay importable.
+import "../../src/main/window/bootstrap";
+import type { LayerShellOptions } from "../../src/main/window/bindings";
 import type AppMenu from "../../src/main/menu";
+import { MainWindow } from "../../src/main/windows/main";
 
 const WAYLAND = 0;
 const X11 = 1;
+
+/**
+ * Run a full collection and give its cleanup a chance to happen.
+ *
+ * V8 can enable GC from inside the process, so the suite does not need an
+ * `--expose-gc` worker flag for the one test that has to observe a collection.
+ * The repeated passes are what make it reliable: a single `gc()` does not
+ * always finish the job, and the microtask drains let `FinalizationRegistry`
+ * callbacks (which run after the collection) observe the result.
+ */
+async function settleGarbage(): Promise<void> {
+  const gc = garbageCollector();
+  for (let pass = 0; pass < 3; pass++) {
+    gc();
+    await delay(0);
+  }
+}
+
+/**
+ * A callable `gc()` without the `--expose-gc` process flag.
+ *
+ * Enabling the flag from inside the process and pulling `gc` out of a throwaway
+ * context is the documented way to reach it at runtime; a worker started with
+ * the flag also has `globalThis.gc` already, so that is preferred when present.
+ */
+function garbageCollector(): () => void {
+  const exposed = (globalThis as { gc?: () => void }).gc;
+  if (exposed) return exposed;
+
+  v8.setFlagsFromString("--expose-gc");
+  return vm.runInNewContext("gc") as () => void;
+}
 
 function asFake(wnd: BrowserWindow | null): FakeWindowHandle & BrowserWindow {
   if (!wnd) throw new Error("expected a bound window");
@@ -265,6 +330,19 @@ function managedId(wnd: BrowserWindow): string {
   const managed = ManagedWindow.fromBrowserWindow(wnd);
   if (!managed) throw new Error("expected a managed window");
   return managed.id;
+}
+
+/**
+ * Create a managed window and hand back only a weak reference to it.
+ *
+ * Keeping the creation in its own call frame is what makes a collection test
+ * meaningful: once it returns, nothing in this frame holds the wrapper or the
+ * window, exactly like the `chrome://gpu` and `winhelper.launchWindow` windows,
+ * which no caller stores.
+ */
+function createUnheldWindow(): WeakRef<BrowserWindow> {
+  const managed = new TestWindow();
+  return new WeakRef(managed.window as BrowserWindow);
 }
 
 const regions = [{ x: 0, y: 0, width: 10, height: 10 }];
@@ -291,6 +369,14 @@ class TestWindow extends ManagedWindow {
 class TestOnDemandWindow extends OnDemandWindow {
   createWindow(): BrowserWindow {
     return this.createBrowserWindow({});
+  }
+}
+
+class SessionWindow extends ManagedWindow {
+  constructor(key = "test") {
+    super();
+    this.useWindowSession(key);
+    this.createBrowserWindow({ width: 100, height: 100 });
   }
 }
 
@@ -338,12 +424,43 @@ describe("window ownership", () => {
     }
   });
 
+  it("prepares, binds and records placement for opted-in windows", () => {
+    hoisted.placementPrepare.mockImplementation((_windowId, _key, options) => ({
+      ...(options as Record<string, unknown>),
+      x: 10,
+      y: 20,
+      width: 300,
+      height: 200,
+    }));
+
+    const managed = new SessionWindow();
+    const wnd = asFake(managed.window!);
+
+    expect(hoisted.placementPrepare).toHaveBeenCalledWith(managed.id, "test", expect.anything());
+    expect((wnd as unknown as { options: Record<string, unknown> }).options).toMatchObject({
+      x: 10,
+      y: 20,
+      width: 300,
+      height: 200,
+    });
+    expect(hoisted.placementBind).toHaveBeenCalledWith(managed.id, "test", wnd);
+
+    wnd.emit("resize");
+    expect(hoisted.placementSave).toHaveBeenCalledWith("test", wnd);
+
+    wnd.emit("move");
+    expect(hoisted.placementSave).toHaveBeenCalledTimes(2);
+
+    wnd.destroy();
+    expect(hoisted.placementRelease).toHaveBeenCalledWith(managed.id, "test");
+  });
+
   it("constructs every BrowserWindow inside the wrapper", async () => {
     const src = join(import.meta.dirname, "../../src");
     const offenders: string[] = [];
 
     for (const file of await collectSourceFiles(src)) {
-      if (file.endsWith(join("main", "window.ts"))) continue;
+      if (file.endsWith(join("main", "window", "managed", "ManagedWindow.ts"))) continue;
       const text = await readFile(file, "utf8");
       if (/\bnew BrowserWindow\b/.test(text)) {
         offenders.push(file.slice(src.length));
@@ -351,6 +468,14 @@ describe("window ownership", () => {
     }
 
     expect(offenders).toEqual([]);
+  });
+
+  it("wires the window hooks from the entrypoint", async () => {
+    // Importing the barrel is side-effect free, so the application hooks are
+    // only registered because the entrypoint imports the bootstrap module.
+    const entry = await readFile(join(import.meta.dirname, "../../src/main.ts"), "utf8");
+
+    expect(entry).toMatch(/^import "\.\/main\/window\/bootstrap";$/m);
   });
 
   it("does not touch the settings emitter while the module is evaluated", async () => {
@@ -464,6 +589,26 @@ describe("ManagedWindow lifetime", () => {
     expect(wnd.destroyed).toBe(true);
     expect(managed.window).toBeNull();
     expect(ManagedWindow.fromBrowserWindow(wnd)).toBeUndefined();
+  });
+
+  it("keeps a bound window alive when nothing else holds it", async () => {
+    // Electron collects a window once no JavaScript reference to it remains, and
+    // a collected window closes. Nothing holds the `chrome://gpu` info window or
+    // a `winhelper.launchWindow` window, so the binding itself has to be the
+    // strong root. Built in a helper so that no local variable of this test
+    // keeps either object alive: only the registry may.
+    const windowRef = createUnheldWindow();
+    expect(windowRef.deref()).toBeDefined();
+
+    await settleGarbage();
+
+    expect(windowRef.deref()).toBeDefined();
+
+    // Releasing the binding is what lets the window go.
+    const managed = ManagedWindow.fromBrowserWindow(windowRef.deref() as BrowserWindow);
+    expect(managed).toBeDefined();
+    managed?.destroy();
+    expect(ManagedWindow.fromBrowserWindow(windowRef.deref() as BrowserWindow)).toBeUndefined();
   });
 
   it("emits unbind exactly once when the window closes", async () => {
@@ -823,9 +968,9 @@ describe("switchWindowPolicy", () => {
 });
 
 describe("ManagedWindow layer shell", () => {
-  const options = {
+  const options: LayerShellOptions = {
     namespace: "open-orpheus-test",
-    layer: LayerShellLayer.Overlay,
+    layer: "Overlay",
     anchorTop: true,
     anchorBottom: true,
     anchorLeft: true,
@@ -976,11 +1121,11 @@ describe("ManagedWindow layer shell", () => {
   });
 
   it("reports the layer-shell version only on Wayland", () => {
-    expect(ManagedWindow.layerShellVersion()).toBe(5);
+    expect(layerShellVersion()).toBe(5);
 
     hoisted.desktop.mockReturnValue(X11);
 
-    expect(ManagedWindow.layerShellVersion()).toBeNull();
+    expect(layerShellVersion()).toBeNull();
   });
 });
 
@@ -1080,5 +1225,74 @@ describe("ManagedWindow title", () => {
 
     expect(next.title).toBe("Kept");
     expect(asFake(next.window).title).toBe(hoisted.decorateTitle(next.id, "Kept"));
+  });
+});
+
+describe("MainWindow size reporting", () => {
+  function createMainWindow() {
+    const main = new MainWindow();
+    const wnd = asFake(main.window);
+    wnd.bounds = { x: 0, y: 0, width: 1254, height: 762 };
+    const send = wnd.webContents.send as unknown as ReturnType<typeof vi.fn>;
+    send.mockClear();
+    return { main, wnd, send };
+  }
+
+  it("reports the state when a maximized window is restored", () => {
+    const { main, wnd, send } = createMainWindow();
+
+    wnd.emit("unmaximize");
+
+    expect(send.mock.calls).toEqual([
+      [
+        "channel.call",
+        "winhelper.onsizeWindowDone",
+        { top: 0, left: 0, right: 1254, bottom: 762, deviceScaleFactor: 1 },
+      ],
+      ["channel.call", "winhelper.onSizeStatus", "restore", 1254, 762, 1],
+    ]);
+    // The size sync comes first so the page validates the status against the
+    // size it was just given, and both messages share one measurement.
+    expect(wnd.getContentBounds).toHaveBeenCalledTimes(1);
+    main.destroy();
+  });
+
+  it("reports physical pixels at a fractional scale factor", () => {
+    vi.mocked(screen.getDisplayMatching).mockReturnValueOnce({ scaleFactor: 1.25 } as never);
+    const { main, wnd, send } = createMainWindow();
+
+    wnd.emit("unmaximize");
+
+    expect(send.mock.calls).toEqual([
+      [
+        "channel.call",
+        "winhelper.onsizeWindowDone",
+        { top: 0, left: 0, right: 1567.5, bottom: 952.5, deviceScaleFactor: 1.25 },
+      ],
+      ["channel.call", "winhelper.onSizeStatus", "restore", 1567.5, 952.5, 1.25],
+    ]);
+    main.destroy();
+  });
+
+  it("reports on resized where the platform emits it", () => {
+    hoisted.platform.mockReturnValue("win32");
+    const { main, wnd, send } = createMainWindow();
+
+    wnd.emit("resized");
+
+    expect(send).toHaveBeenCalledTimes(2);
+    main.destroy();
+  });
+
+  it("does not report on every resize tick on Linux, only at resize end", () => {
+    vi.useFakeTimers();
+    const { main, wnd, send } = createMainWindow();
+
+    wnd.emit("resize");
+    expect(send).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(150);
+    expect(send).toHaveBeenCalledTimes(2);
+    main.destroy();
   });
 });

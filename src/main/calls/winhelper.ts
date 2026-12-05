@@ -2,9 +2,11 @@ import { BrowserWindow, clipboard, nativeImage } from "electron";
 import path from "node:path";
 import os from "node:os";
 
+import { dragWindow } from "../window/bindings";
+
 import { SETTINGS } from "@shared/settings";
 import type { AppMenuItem } from "@shared/types/menu";
-import { DesktopEnvironment, dragWindow, getDesktopEnvironment } from "@open-orpheus/window";
+import { MainWindow } from "@main/windows/main";
 
 import { registerCallHandler } from "../calls";
 import { loadFromOrpheusUrl } from "../orpheus";
@@ -16,16 +18,12 @@ import AppMenu from "../menu";
 import { registerGlobalShortcut, unregisterGlobalShortcut } from "../shortcuts";
 import * as settings from "../settings";
 import { LifecycleState, setLifecycleState } from "../lifecycle";
+import { isX11 } from "../util/platform";
 import showManageWindow from "../windows/manage";
 import MusicDesktopWindow from "../windows/music-desktop";
 
 function shouldApplyScaleFactor() {
-  const de = getDesktopEnvironment();
-  return (
-    de === DesktopEnvironment.Windows ||
-    de === DesktopEnvironment.Darwin ||
-    de === DesktopEnvironment.X11
-  );
+  return os.platform() !== "linux" || isX11();
 }
 
 type MenuContainer = {
@@ -62,6 +60,12 @@ registerCallHandler<["minimize" | "maximize" | "restore" | "hide" | "show"], [bo
         wnd.show();
         break;
     }
+
+    // The page's minimize guard is reset only by `onSizeStatus`, and a
+    // `restore()` on an already-normal window emits no event, so report the
+    // state explicitly instead of relying on the event.
+    const managed = ManagedWindow.fromBrowserWindow(wnd);
+    if (managed instanceof MainWindow) managed.sendSizeStatus();
 
     return [true];
   }

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { BrowserWindow, screen } from "electron";
 import type { BrowserWindowConstructorOptions } from "electron";
 import photon from "@silvia-odwyer/photon-node";
-import { DesktopEnvironment, dragWindow, getDesktopEnvironment } from "@open-orpheus/window";
+import { dragWindow } from "../window/bindings";
 
 import {
   DesktopLyricsPlayInfo,
@@ -15,6 +15,7 @@ import {
 
 import { guiUrl, mainWindow, ManagedWindow, OnDemandWindow, switchWindowPolicy } from "../window";
 import { sendIfAlive } from "../util/send";
+import { isWayland } from "../util/platform";
 import type { Mount } from "@shared/bridge/hub";
 import { mountIpcHandlers } from "../bridge/window";
 import { SETTINGS } from "@shared/settings";
@@ -25,7 +26,7 @@ import type {
 } from "@shared/contracts/desktop-lyrics-api";
 import { registerInputRegionHandlers } from "../bridge/modules/inputRegion";
 import { registerLyricsHandlers } from "../bridge/modules/lyrics";
-import { registerSettingsHandlers } from "../bridge/modules/settings";
+import { registerSettingsHandlers } from "../bridge/modules/stores";
 import { events as settingsEvents, kv as settings } from "../settings";
 
 export const lyricsStyle: LyricsStyle = {
@@ -115,8 +116,6 @@ function setupDesktopLyricsWindow(wnd: BrowserWindow): BrowserWindow {
     lyricsEvents?.blur();
   });
 
-  const de = getDesktopEnvironment();
-
   const mount = mountIpcHandlers<DesktopLyricsContract>(wnd.webContents, "desktopLyrics", {
     requestFullUpdate: async () => {
       if (wnd.isDestroyed()) return;
@@ -133,7 +132,7 @@ function setupDesktopLyricsWindow(wnd: BrowserWindow): BrowserWindow {
       if (!mainWindow || mainWindow.isDestroyed()) return;
       let x = pageX;
       let y = pageY;
-      if (de !== DesktopEnvironment.Wayland) {
+      if (!isWayland()) {
         const scrCursor = screen.getCursorScreenPoint();
         [x, y] = [scrCursor.x, scrCursor.y];
       }
@@ -170,6 +169,7 @@ function notifyDesktopLyricsClose() {
 class DesktopLyricsWindow extends ManagedWindow {
   constructor() {
     super();
+    this.useWindowSession("desktop_lyrics");
     this.setData("name", "desktop_lyrics");
     this.requestCloseApproval(notifyDesktopLyricsClose);
     setupDesktopLyricsWindow(this.createBrowserWindow(desktopLyricsWindowOptions));
@@ -179,6 +179,7 @@ class DesktopLyricsWindow extends ManagedWindow {
 class DesktopLyricsOnDemandWindow extends OnDemandWindow {
   constructor() {
     super();
+    this.useWindowSession("desktop_lyrics");
     this.setData("name", "desktop_lyrics");
     this.requestCloseApproval(notifyDesktopLyricsClose);
   }

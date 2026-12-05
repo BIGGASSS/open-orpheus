@@ -12,6 +12,7 @@ import { playbackController, playId } from "../mediaSession";
 export default class DesktopPetWindow extends ManagedWindow {
   constructor(url: string, size?: { width: number; height: number }, topmost = true) {
     super();
+    this.useWindowSession("desktop_pet");
     const wnd = this.createBrowserWindow({
       ...size,
       title: "Open Orpheus Desktop Pet",
@@ -35,6 +36,7 @@ export default class DesktopPetWindow extends ManagedWindow {
     wnd.on("moved", () => {
       this.sendMouseEvent("dragend");
     });
+    if (size) wnd.setSize(size.width, size.height);
 
     let timeupdateUnsub: UnsubscribeFunction | null = null;
     wnd.on("show", () => {
