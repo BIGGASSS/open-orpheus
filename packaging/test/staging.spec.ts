@@ -1,6 +1,16 @@
 import { createHash } from "node:crypto";
 import { execFile as execFileCb } from "node:child_process";
-import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  utimes,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -75,6 +85,40 @@ describe("build sequence", () => {
     expect(sequence).not.toContain("curl");
   });
 
+  it.runIf(process.platform === "linux")(
+    "repairs the 0700 app directory the release build starts from",
+    async () => {
+      const root = await mkdtemp(join(tmpdir(), "oo-release-"));
+      const app = join(root, "prebuilt", "app");
+      try {
+        // The packaged app root is 0700; its contents are not.
+        await mkdir(join(app, "resources"), { recursive: true });
+        await writeFile(join(app, "open-orpheus"), "#!/bin/sh\n", { mode: 0o755 });
+        await writeFile(join(app, "chrome-sandbox"), "", { mode: 0o755 });
+        await chmod(join(app, "chrome-sandbox"), 0o4755);
+        await chmod(app, 0o700);
+        await mkdir(join(root, "prebuilt", "scaffold", "usr", "share"), { recursive: true });
+
+        const job = await resolveJob({
+          format: "deb",
+          intent: "binary",
+          mode: "release",
+          arch: toPackageArch(undefined),
+          prebuilt: app,
+        });
+        await execFile("sh", ["-c", buildSequence(job, planFor(job)).join("\n")], { cwd: root });
+
+        const staged = join(root, "packaging", "stage", "usr", "lib", "open-orpheus");
+        expect((await stat(staged)).mode & 0o777).toBe(0o755);
+        // Directory-only: a recursive chmod here would strip the sandbox's setuid bit.
+        expect((await stat(join(staged, "chrome-sandbox"))).mode & 0o7777).toBe(0o4755);
+        expect((await stat(join(staged, "open-orpheus"))).mode & 0o777).toBe(0o755);
+      } finally {
+        await rm(root, { recursive: true, force: true });
+      }
+    }
+  );
+
   it("keeps every vendored tool on PATH when pnpm comes from the host", async () => {
     const job = await resolveJob({
       format: "deb",
@@ -85,10 +129,12 @@ describe("build sequence", () => {
     });
     const sequence = buildSequence(job, planFor(job)).join("\n");
 
-    // Rust, Node and wasm-bindgen are still unpacked from archives, and the
-    // module scripts call them by name.
+    // Rust, Node and the wasm toolchain are still unpacked from archives, and
+    // the module scripts call them by name.
     expect(sequence).toContain('export PATH="$PWD/.toolchain/.bin:');
     expect(sequence).toContain(".toolchain/.rust/bin");
+    expect(sequence).toContain(".toolchain/.binaryen/bin");
+    expect(sequence).toContain('tar xf "$BINARYEN_FILE" -C .toolchain --no-same-owner');
     // No pnpm archive is installed in this configuration.
     expect(sequence).not.toContain("npm install -g");
   });
@@ -247,6 +293,10 @@ describe("format splicing", () => {
     // Without this field flatpak-builder exports `master`, and the bundle step
     // then fails with "Refspec 'app/…/x86_64/stable' not found".
     expect(manifest.branch).toBe("stable");
+
+    const module = (manifest.modules as Array<{ "build-commands": string[] }>)[0]!;
+    // A bundle installs the app tree as-is; see `appSteps`.
+    expect(module["build-commands"]).toContain("chmod 0755 /app/lib/open-orpheus");
     expect(FLATPAK_BRANCH).toBe(manifest.branch);
     expect(flatpakBundleName("io.github.yucling.open-orpheus", "amd64")).toBe(
       "io.github.yucling.open-orpheus_stable_x86_64.flatpak"
@@ -279,6 +329,18 @@ describe("format splicing", () => {
             filename: "rust-1.0-x86_64.tar.xz",
             onlyArches: ["amd64"],
             declaredDigests: [{ algorithm: "sha256", value: "c".repeat(64) }],
+          },
+          {
+            // The second archive of the wasm tool axis: Binaryen's release
+            // travels with the manifest so the module can run wasm-opt offline.
+            id: "binaryen",
+            kind: "file",
+            tool: "wasm",
+            origins: ["binaryen 134.a"],
+            url: "https://github.com/WebAssembly/binaryen/releases/download/version_134.a/binaryen-version_134.a-x86_64-linux.tar.gz",
+            filename: "binaryen-version_134.a-x86_64-linux.tar.gz",
+            onlyArches: ["amd64"],
+            declaredDigests: [{ algorithm: "sha256", value: "e".repeat(64) }],
           },
           {
             // Already shipped as generated-node-sources.json; inlining it too
@@ -332,6 +394,7 @@ describe("format splicing", () => {
       // Explicit steps, one per entry: no script to call, no `>-` block. The
       // archive name comes from the per-architecture environment.
       expect(commands).toContain('tar xf "$RUST_FILE" -C .toolchain --no-same-owner');
+      expect(commands).toContain('tar xf "$BINARYEN_FILE" -C .toolchain --no-same-owner');
       expect(commands).toContain(
         'pnpm install --offline --frozen-lockfile --store-dir "$PWD/flatpak-node/pnpm-store"'
       );
@@ -363,10 +426,11 @@ describe("format splicing", () => {
       expect(module["build-options"].env.CARGO_NET_OFFLINE).toBe("true");
       // Neither mode names a zip directory any more.
       expect(module["build-options"].env.ELECTRON_ZIP_DIR).toBeUndefined();
-      // Every vendored tool contributes its directory, wasm-bindgen included:
-      // the audio-effect module invokes `wasm-bindgen` by name.
+      // Every vendored tool contributes its directory, wasm-bindgen and
+      // wasm-opt included: the audio-effect module invokes both by name.
       expect(module["build-options"]["append-path"]).toContain(".toolchain/.rust/bin");
       expect(module["build-options"]["append-path"]).toContain(".toolchain/.bin");
+      expect(module["build-options"]["append-path"]).toContain(".toolchain/.binaryen/bin");
 
       // The generated files are included by name; their contents are not inlined.
       const sources = module.sources;
@@ -383,6 +447,13 @@ describe("format splicing", () => {
       expect(sources).toContainEqual(
         expect.objectContaining({ url: "https://static.rust-lang.org/dist/rust-1.0-x86_64.tar.xz" })
       );
+      expect(sources).toContainEqual(
+        expect.objectContaining({
+          url: "https://github.com/WebAssembly/binaryen/releases/download/version_134.a/binaryen-version_134.a-x86_64-linux.tar.gz",
+          sha256: "e".repeat(64),
+          "only-arches": ["x86_64"],
+        })
+      );
       // flatpak-node-generator ships the Electron runtime itself; listing it
       // again would put a second copy in the manifest.
       expect(urls.join("\n")).not.toContain("electron-v");
@@ -398,6 +469,10 @@ describe("format splicing", () => {
       // The names come from the pins, not from the (fake) sources above.
       expect(arch.x86_64!.env.RUST_FILE).toMatch(/^rust-.*-x86_64-unknown-linux-gnu\.tar\.xz$/);
       expect(arch.aarch64!.env.RUST_FILE).toMatch(/^rust-.*-aarch64-unknown-linux-gnu\.tar\.xz$/);
+      expect(arch.x86_64!.env.BINARYEN_FILE).toMatch(/^binaryen-version_.*-x86_64-linux\.tar\.gz$/);
+      expect(arch.aarch64!.env.BINARYEN_FILE).toMatch(
+        /^binaryen-version_.*-aarch64-linux\.tar\.gz$/
+      );
       expect(arch.x86_64!.env.PNPM_NATIVE_DIR).toBe("@pnpm/exe.linux-x64");
 
       // Nothing but the manifest is written.

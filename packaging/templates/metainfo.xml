@@ -51,21 +51,53 @@
     <screenshot type="default">
       <caption>Main interface</caption>
       <caption xml:lang="zh-CN">主界面</caption>
-      <image>https://raw.githubusercontent.com/YUCLing/open-orpheus/2a27d45ac5ff430efc690e0a505a897f11f660a6/assets/screenshots/1.png</image>
+      <image>https://raw.githubusercontent.com/YUCLing/open-orpheus/12afb620a6b64d8319caed44e670edcbb58ad1ad/assets/screenshots/main-window.png</image>
     </screenshot>
     <screenshot>
       <caption>Player view</caption>
       <caption xml:lang="zh-CN">播放器界面</caption>
-      <image>https://raw.githubusercontent.com/YUCLing/open-orpheus/2a27d45ac5ff430efc690e0a505a897f11f660a6/assets/screenshots/2.png</image>
+      <image>https://raw.githubusercontent.com/YUCLing/open-orpheus/12afb620a6b64d8319caed44e670edcbb58ad1ad/assets/screenshots/player.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Mini player</caption>
+      <caption xml:lang="zh-CN">迷你播放器</caption>
+      <image>https://raw.githubusercontent.com/YUCLing/open-orpheus/12afb620a6b64d8319caed44e670edcbb58ad1ad/assets/screenshots/mini-player.png</image>
     </screenshot>
     <screenshot>
       <caption>Settings and customization</caption>
       <caption xml:lang="zh-CN">设置与个性化</caption>
-      <image>https://raw.githubusercontent.com/YUCLing/open-orpheus/2a27d45ac5ff430efc690e0a505a897f11f660a6/assets/screenshots/3.png</image>
+      <image>https://raw.githubusercontent.com/YUCLing/open-orpheus/12afb620a6b64d8319caed44e670edcbb58ad1ad/assets/screenshots/manage.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Plugin manager</caption>
+      <caption xml:lang="zh-CN">插件管理器</caption>
+      <image>https://raw.githubusercontent.com/YUCLing/open-orpheus/12afb620a6b64d8319caed44e670edcbb58ad1ad/assets/screenshots/plugin-manager.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Package download</caption>
+      <caption xml:lang="zh-CN">资源包下载</caption>
+      <image>https://raw.githubusercontent.com/YUCLing/open-orpheus/12afb620a6b64d8319caed44e670edcbb58ad1ad/assets/screenshots/package-download.png</image>
     </screenshot>
   </screenshots>
 
   <releases>
+    <release version="0.22.2" date="2026-12-13">
+      <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.22.2</url>
+      <description>
+        <ul>
+          <li>Fixed a crash related to session management on GNOME.</li>
+          <li xml:lang="zh-CN">修复 GNOME 下会话管理导致的崩溃。</li>
+          <li>Fixed the initial tray icon not being displayed.</li>
+          <li xml:lang="zh-CN">修复初始托盘图标不显示的问题。</li>
+          <li>Fixed the window ID being visible on the GNOME title bar.</li>
+          <li xml:lang="zh-CN">修复窗口 ID 在 GNOME 标题栏上可见的问题。</li>
+          <li>Optimized the WASM library.</li>
+          <li xml:lang="zh-CN">优化 WASM 库。</li>
+          <li>Updated Electron.</li>
+          <li xml:lang="zh-CN">更新 Electron。</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.22.1" date="2026-12-11">
       <url type="details">https://github.com/YUCLing/open-orpheus/releases/tag/v0.22.1</url>
       <description>

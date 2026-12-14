@@ -99,6 +99,19 @@ describe("metadata rendering", () => {
     expect(spec).toContain("BuildRequires:");
     expect(spec).toContain("nodejs");
     expect(spec).toContain("pnpm");
+
+    // The wasm tool axis is two binaries, and only the distribution can
+    // provide wasm-bindgen and wasm-opt.
+    const wasm = await resolveJob({
+      format: "deb",
+      intent: "source",
+      mode: "source",
+      toolchain: "vendor",
+      tools: { wasm: "system" },
+    });
+    const control = (await renderDeb(wasm)).control;
+    expect(control).toContain("wasm-bindgen");
+    expect(control).toContain("binaryen");
   });
 
   it("renders an offline RPM spec with vendor source and no BuildArch", async () => {
@@ -167,6 +180,35 @@ describe("metadata rendering", () => {
       "open-orpheus_0.22.1-1_source.changes",
       "open-orpheus_0.22.1-1_source.buildinfo",
     ]);
+  });
+
+  it("normalizes the mode of the staged app directory", async () => {
+    const job = await resolveJob({
+      format: "rpm",
+      intent: "source",
+      mode: "source",
+      toolchain: "vendor",
+    });
+    const spec = await renderRpmSpec(job);
+
+    // The staged app dir arrives 0700; rpm has no dh_fixperms to repair it.
+    expect(spec).toContain("chmod 0755 packaging/stage/usr/lib/open-orpheus");
+    const install = spec.slice(spec.indexOf("%install"));
+    expect(install).toContain("find %{buildroot} -type d -exec chmod 0755 {} +");
+
+    // Directory-only, and before the setuid bit is set.
+    const sandbox = install.indexOf("chmod 4755 %{buildroot}/usr/lib/%{name}/chrome-sandbox");
+    expect(install.indexOf("find %{buildroot} -type d")).toBeLessThan(sandbox);
+
+    const deb = await resolveJob({
+      format: "deb",
+      intent: "source",
+      mode: "source",
+      toolchain: "vendor",
+    });
+    expect((await renderDeb(deb)).rules).toContain(
+      "chmod 0755 packaging/stage/usr/lib/open-orpheus"
+    );
   });
 
   it("gives each series its own Debian revision", () => {
