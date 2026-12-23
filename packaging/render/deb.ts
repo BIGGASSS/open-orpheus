@@ -101,6 +101,12 @@ export async function renderDeb(job: Job): Promise<Record<string, string>> {
     `\tmkdir -p debian/${name}/usr`,
     `\tcp -a ${STAGE}/usr/. debian/${name}/usr/`,
     "",
+    // Let debhelper reload the profile after postinst activates it.
+    "override_dh_install:",
+    "\tset -e",
+    "\tdh_install",
+    `\tdh_apparmor --profile-name=${name} -p${name}`,
+    "",
     "override_dh_fixperms:",
     "\tset -e",
     "\tdh_fixperms",
@@ -121,17 +127,41 @@ export async function renderDeb(job: Job): Promise<Record<string, string>> {
   ].join("\n");
 
   const templates = resolve(import.meta.dirname, "../templates/debian");
-  const [copyright, triggers, sourceFormat] = await Promise.all([
+  const [copyright, triggers, sourceFormat, apparmor] = await Promise.all([
     readFile(join(templates, "copyright"), "utf-8"),
     readFile(join(templates, "triggers"), "utf-8"),
     readFile(join(templates, "source/format"), "utf-8"),
+    readFile(join(templates, "apparmor"), "utf-8"),
   ]);
 
+  // Release .debs also run on AppArmor 3, which rejects the userns profile
+  // during every service reload. Only link it into the scan path on ABI 4 hosts.
+  const profileDir = `usr/share/${name}/apparmor`;
+  const profile = `/${profileDir}/${name}`;
+  const active = `/etc/apparmor.d/${name}`;
   return {
     control: control,
     rules: rules,
     copyright: copyright,
     triggers: triggers,
+    [`apparmor/${name}`]: apparmor,
+    [`${name}.install`]: `debian/apparmor/${name} ${profileDir}\n`,
+    postinst: `#!/bin/sh
+set -e
+if [ "$1" = configure ] && [ -f /etc/apparmor.d/abi/4.0 ] && [ ! -e ${active} ] && [ ! -L ${active} ]; then
+    ln -s ${profile} ${active}
+fi
+#DEBHELPER#
+`,
+    postrm: `#!/bin/sh
+set -e
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+    if [ "$(readlink ${active})" = ${profile} ]; then
+        rm -f ${active}
+    fi
+fi
+#DEBHELPER#
+`,
     "source/format": sourceFormat,
   };
 }

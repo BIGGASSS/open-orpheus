@@ -1,6 +1,7 @@
 import { normalize } from "node:path";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { BrowserWindow, dialog } from "electron";
 
 import type CallDispatcher from "@shared/CallDispatcher";
 
@@ -241,5 +242,102 @@ describe("app.getDefaultMusicPlayPath", () => {
     const [path] = await call(dispatcher!, "app.getDefaultMusicPlayPath");
 
     expect(path).toBeUndefined();
+  });
+});
+
+describe("app.systemUIHint", () => {
+  const params = {
+    type: "question",
+    appinfo: "App",
+    desc: "Description",
+    subDesc: "Details",
+    avatarUrl: "",
+    yes: "Yes",
+    no: "No",
+    userdata: "payload",
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.mocked(BrowserWindow.fromWebContents).mockReset();
+    vi.mocked(dialog.showMessageBox).mockReset();
+    vi.mocked(BrowserWindow.fromWebContents).mockReturnValue({
+      focus: vi.fn(),
+      show: vi.fn(),
+    } as never);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("ignores the dialog result after the timeout already answered", async () => {
+    const { dispatcher } = await freshModules();
+    let resolveDialog!: (value: { response: number }) => void;
+    vi.mocked(dialog.showMessageBox).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveDialog = resolve;
+      }) as never
+    );
+    const callback = vi.fn();
+
+    void dispatcher.dispatch("app.systemUIHint", callback, { sender: "test" }, params);
+    vi.advanceTimersByTime(30000);
+
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback).toHaveBeenCalledWith({ action: "no", userdata: "payload" });
+
+    resolveDialog({ response: 0 });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not fire the timeout after the dialog already answered", async () => {
+    const { dispatcher } = await freshModules();
+    let resolveDialog!: (value: { response: number }) => void;
+    vi.mocked(dialog.showMessageBox).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveDialog = resolve;
+      }) as never
+    );
+    const callback = vi.fn();
+
+    void dispatcher.dispatch("app.systemUIHint", callback, { sender: "test" }, params);
+    resolveDialog({ response: 0 });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback).toHaveBeenCalledWith({ action: "yes", userdata: "payload" });
+
+    vi.advanceTimersByTime(30000);
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("app.log", () => {
+  it("forwards the message of a small app log record", async () => {
+    const { dispatcher } = await freshModules();
+    await call(dispatcher!, "app.log", "[2026-12-21 10:00:00] 【playing】,hello");
+
+    expect(hoisted.logger.info).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "app", module: "playing" }),
+      "hello"
+    );
+  });
+
+  it("forwards oversized payloads unchanged, without compaction", async () => {
+    const { dispatcher } = await freshModules();
+    hoisted.logger.info.mockClear();
+    const huge = "x".repeat(20_000);
+    await call(dispatcher!, "app.log", `[2026-12-21 10:00:00] 【state】,${huge}`);
+
+    expect(hoisted.logger.info).toHaveBeenCalledTimes(1);
+    expect(hoisted.logger.info.mock.calls[0]?.[0]).toMatchObject({
+      name: "app",
+      module: "state",
+    });
+    expect(hoisted.logger.info.mock.calls[0]?.[1]).toBe(huge);
   });
 });

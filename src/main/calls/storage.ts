@@ -29,6 +29,7 @@ import createCacheManager, { lyricCacheManager, playCacheManager } from "../cach
 import { toError } from "@shared/util";
 import { commentToID3Json, ID3JsonToComment } from "../id3";
 import globalLogger from "../logger";
+import { CHANNEL_CALL } from "@shared/channel";
 
 type DownloadScannerItem = {
   comment: string; // comment added by addid3
@@ -121,7 +122,7 @@ registerCallHandler<[string, string, string], [string, string]>(
         },
         async (eventType, filename) => {
           if (filename && !(await fileExists(join(downloadDir, filename)))) {
-            sendIfAlive(event.sender, "channel.call", "storage.onfiledeleted", filename);
+            sendIfAlive(event.sender, CHANNEL_CALL, "storage.onfiledeleted", filename);
           }
         }
       );
@@ -149,7 +150,7 @@ registerCallHandler<[string, string, boolean, string], void>(
       const fileContent = await readFile(filePath);
       sendIfAlive(
         event.sender,
-        "channel.call",
+        CHANNEL_CALL,
         "storage.onreadfromfiledone",
         taskId,
         0,
@@ -157,7 +158,7 @@ registerCallHandler<[string, string, boolean, string], void>(
       );
     } catch {
       // -2: Not Found
-      sendIfAlive(event.sender, "channel.call", "storage.onreadfromfiledone", taskId, -2);
+      sendIfAlive(event.sender, CHANNEL_CALL, "storage.onreadfromfiledone", taskId, -2);
     }
   }
 );
@@ -165,12 +166,12 @@ registerCallHandler<[string, string, boolean, string], void>(
 registerCallHandler<[string, string], void>("storage.execsql", async (event, taskId, sql) => {
   try {
     const execResult = await webDb.executeSql(sql);
-    sendIfAlive(event.sender, "channel.call", "storage.onexecsqldone", taskId, ...execResult);
+    sendIfAlive(event.sender, CHANNEL_CALL, "storage.onexecsqldone", taskId, ...execResult);
   } catch (error) {
     LOGGER.error({ sql, err: error }, "Error executing SQL");
     sendIfAlive(
       event.sender,
-      "channel.call",
+      CHANNEL_CALL,
       "storage.onexecsqldone",
       taskId,
       1,
@@ -185,12 +186,12 @@ registerCallHandler<[string, string], void>(
   async (event, taskId, sql) => {
     try {
       const execResult = await webDb.executeTransaction(sql);
-      sendIfAlive(event.sender, "channel.call", "storage.onexecsqldone", taskId, ...execResult);
+      sendIfAlive(event.sender, CHANNEL_CALL, "storage.onexecsqldone", taskId, ...execResult);
     } catch (error) {
       LOGGER.error({ sql, err: error }, "Error executing SQL transaction");
       sendIfAlive(
         event.sender,
-        "channel.call",
+        CHANNEL_CALL,
         "storage.onexecsqldone",
         taskId,
         1,
@@ -219,11 +220,11 @@ registerCallHandler<[string, string, string, string, boolean, "abs" | "rel"], vo
 
     try {
       await writeFile(filePath, content, { flag: "w" });
-      sendIfAlive(event.sender, "channel.call", "storage.onsavetofiledone", taskId, 0);
+      sendIfAlive(event.sender, CHANNEL_CALL, "storage.onsavetofiledone", taskId, 0);
     } catch (error) {
       sendIfAlive(
         event.sender,
-        "channel.call",
+        CHANNEL_CALL,
         "storage.onsavetofiledone",
         taskId,
         -1,
@@ -249,21 +250,14 @@ registerCallHandler<[string, "abs" | "rel", "", string, boolean], void>(
 
     try {
       await rm(filePath);
-      sendIfAlive(event.sender, "channel.call", "storage.ondeletefilesdone", taskId, 0, [filePath]);
+      sendIfAlive(event.sender, CHANNEL_CALL, "storage.ondeletefilesdone", taskId, 0, [filePath]);
     } catch (err) {
       if (isFileNotFound(err)) {
-        sendIfAlive(
-          event.sender,
-          "channel.call",
-          "storage.ondeletefilesdone",
-          taskId,
-          1,
-          undefined
-        );
+        sendIfAlive(event.sender, CHANNEL_CALL, "storage.ondeletefilesdone", taskId, 1, undefined);
         return;
       }
       LOGGER.error({ file: filePath, err }, "Failed to delete file");
-      sendIfAlive(event.sender, "channel.call", "storage.ondeletefilesdone", taskId, 2, undefined);
+      sendIfAlive(event.sender, CHANNEL_CALL, "storage.ondeletefilesdone", taskId, 2, undefined);
     }
   }
 );
@@ -281,7 +275,7 @@ registerCallHandler<[string, { id: string; path: string }[], string], void>(
         };
       })
     );
-    sendIfAlive(event.sender, "channel.call", "storage.oncheckfilesexist", taskId, true, results);
+    sendIfAlive(event.sender, CHANNEL_CALL, "storage.oncheckfilesexist", taskId, true, results);
   }
 );
 
@@ -303,7 +297,7 @@ registerCallHandler<[string, boolean, string, number, string[]], void>(
 
       const flush = () => {
         if (batch.length > 0) {
-          sendIfAlive(event.sender, "channel.call", "storage.ondownloadscanner", batch.splice(0));
+          sendIfAlive(event.sender, CHANNEL_CALL, "storage.ondownloadscanner", batch.splice(0));
         }
       };
 
@@ -341,7 +335,7 @@ registerCallHandler<[], void>("storage.queryCacheTracks", async (event) => {
   const wnd = event.sender;
   if (!wnd) return;
   const tracks = await playCacheManager.queryCacheTracks();
-  wnd.send("channel.call", "storage.onquerycachetracks", tracks);
+  wnd.send(CHANNEL_CALL, "storage.onquerycachetracks", tracks);
   return;
 });
 
@@ -396,7 +390,7 @@ registerCallHandler<[string], void>("storage.getTempFile", async (event, songId)
   }
   sendIfAlive(
     event.sender,
-    "channel.call",
+    CHANNEL_CALL,
     "storage.ongettempfile",
     songId,
     content ? 0 : 404,
@@ -446,12 +440,12 @@ registerCallHandler<[string, "abs" | "rel", "", string], void>(
           path: join(filePath, dirent.name),
           type: dirent.isDirectory() ? "directory" : "file",
         }));
-        sendIfAlive(event.sender, "channel.call", "storage.onlistfile", taskId, 0, files);
+        sendIfAlive(event.sender, CHANNEL_CALL, "storage.onlistfile", taskId, 0, files);
       })
       .catch((error) => {
         LOGGER.error({ path: filePath }, "Error listing files: %s", error);
         // TODO: Some error code?
-        sendIfAlive(event.sender, "channel.call", "storage.onlistfile", taskId, 1, []);
+        sendIfAlive(event.sender, CHANNEL_CALL, "storage.onlistfile", taskId, 1, []);
       });
   }
 );
@@ -576,10 +570,10 @@ registerCallHandler<[string, string, string | "", string | "", AddId3Request], v
       await rm(mediaPath, { force: true });
 
       LOGGER.debug({ taskId, path: relPath }, "ID3 tag written");
-      sendIfAlive(event.sender, "channel.call", "storage.onaddid3done", taskId, 1, relPath);
+      sendIfAlive(event.sender, CHANNEL_CALL, "storage.onaddid3done", taskId, 1, relPath);
     })().catch((err) => {
       LOGGER.error({ err: toError(err) }, "Failed to write ID3 tag");
-      sendIfAlive(event.sender, "channel.call", "storage.onaddid3done", taskId, 0);
+      sendIfAlive(event.sender, CHANNEL_CALL, "storage.onaddid3done", taskId, 0);
     });
   }
 );
@@ -617,7 +611,7 @@ async function handleFileBatch(
         processedCount++;
         lastSrc = src;
         lastDest = dest;
-        sendIfAlive(event.sender, "channel.call", `storage.on${type}process`, {
+        sendIfAlive(event.sender, CHANNEL_CALL, `storage.on${type}process`, {
           code: 0,
           state: srcPaths.length - processedCount,
           errcode: 0,
@@ -631,7 +625,7 @@ async function handleFileBatch(
     LOGGER.info({ type, count: srcPaths.length }, "Batch file operation finished");
   } catch (error) {
     LOGGER.error({ type, err: error }, "Error when doing batch file ops");
-    sendIfAlive(event.sender, "channel.call", `storage.on${type}process`, {
+    sendIfAlive(event.sender, CHANNEL_CALL, `storage.on${type}process`, {
       code: 1,
       state: srcPaths.length - processedCount,
       errcode: 1,
