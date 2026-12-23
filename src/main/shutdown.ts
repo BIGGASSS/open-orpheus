@@ -233,7 +233,8 @@ const win32Backend: ShutdownBackend = {
       const system = await getSystemModule();
       system.shutdownNow(WINDOWS_SHUTDOWN_MESSAGE, WINDOWS_FORCE_CLOSE_APPS);
     } catch (err) {
-      LOGGER.warn({ err: toError(err) }, "Failed to power off after the scheduled shutdown");
+      // The shutdown finalizer runs after the log transport has closed.
+      console.warn("Failed to power off after the scheduled shutdown:", toError(err).message);
       // The machine is staying on although the user asked for it to go down, so
       // report that while there is still a process to report it from.
       reportPowerOffFailure?.();

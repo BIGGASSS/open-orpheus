@@ -363,7 +363,9 @@ describe("exit path (win32)", () => {
     expect(hasManagedScheduledShutdown()).toBe(false);
   });
 
-  it("reports the refusal when the power-off is refused", async () => {
+  it("reports the refusal when the power-off is refused", async ({ onTestFinished }) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
     useWindows();
     hoisted.shutdownNowError = true;
     const { setScheduledShutdown, keepScheduledShutdownOnExit, setPowerOffFailureHandler } =
@@ -378,6 +380,10 @@ describe("exit path (win32)", () => {
     await expect(finalizer().run()).resolves.toBeUndefined();
     expect(hoisted.win32Calls).toEqual(["canShutdown", "shutdownNow"]);
     expect(refused).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "Failed to power off after the scheduled shutdown:",
+      "shutdown refused"
+    );
   });
 
   it("drops the countdown when re-arming it is refused", async () => {

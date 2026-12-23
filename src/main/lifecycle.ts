@@ -266,7 +266,8 @@ async function runShutdownTasks(): Promise<void> {
     }
   }
 
-  // Last, so everything above is captured.
+  // Drain and close the transport before a finalizer can power off the machine.
+  // Finalizer diagnostics must go directly to stderr from here on.
   await flushLogBuffer();
 
   // Whatever the tasks did — including using up the whole deadline — these still
@@ -292,11 +293,11 @@ async function runShutdownFinalizers(): Promise<void> {
       ]);
 
       if (outcome === "expired") {
-        LOGGER.warn({ finalizer: finalizer.name }, `Shutdown finalizer timed out`);
+        console.warn("Shutdown finalizer timed out:", finalizer.name);
       }
     } catch (e) {
       // One failing finalizer must not stop the rest.
-      LOGGER.error({ err: toError(e), finalizer: finalizer.name }, `Shutdown finalizer failed`);
+      console.error("Shutdown finalizer failed:", finalizer.name, toError(e).message);
     }
   }
 }

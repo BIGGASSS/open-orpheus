@@ -567,7 +567,11 @@ describe("shutdown finalizers", () => {
     expect(order).toEqual(["task", "flush", "power-off"]);
   });
 
-  it("keeps running the other finalizers when one fails", async () => {
+  it("reports failures after the transport closes and runs the next finalizer", async ({
+    onTestFinished,
+  }) => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    onTestFinished(() => error.mockRestore());
     const ran: string[] = [];
     const lifecycle = await freshLifecycle();
 
@@ -581,16 +585,20 @@ describe("shutdown finalizers", () => {
     lifecycle.registerShutdownFinalizer({
       name: "boom",
       run: () => {
-        throw new Error("boom");
+        throw new Error("permission denied");
       },
     });
 
     await quit();
 
     expect(ran).toEqual(["after"]);
+    expect(hoisted.flushLogs).toHaveBeenCalledBefore(error);
+    expect(error).toHaveBeenCalledWith("Shutdown finalizer failed:", "boom", "permission denied");
   });
 
-  it("abandons a hung finalizer at its own timeout", async () => {
+  it("abandons a hung finalizer at its own timeout", async ({ onTestFinished }) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
     const ran: string[] = [];
     const lifecycle = await freshLifecycle({ finalizerTimeoutMs: 20 });
 
@@ -611,6 +619,7 @@ describe("shutdown finalizers", () => {
 
     expect(ran).toEqual(["after"]);
     expect(Date.now() - startedAt).toBeGreaterThanOrEqual(15);
+    expect(warn).toHaveBeenCalledWith("Shutdown finalizer timed out:", "hung");
   });
 });
 
